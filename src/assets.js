@@ -5,10 +5,9 @@
 
   const FILES = [
     'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
-    'enemies/abisso_medusa', 'enemies/abisso_ricci', 'enemies/abisso_cannone',
-    'enemies/dune_scorpione', 'enemies/dune_scarabeo', 'enemies/dune_cactus',
-    'enemies/vulcano_salamandra', 'enemies/vulcano_golem', 'enemies/vulcano_pipistrello',
-    'bosses/boss_abisso', 'bosses/boss_dune', 'bosses/boss_vulcano',
+    'enemies/barca_piccola', 'enemies/barca_corazzata', 'enemies/barca_veloce',
+    'enemies/abisso_ricci', 'enemies/dune_scarabeo', 'enemies/vulcano_golem',
+    'bosses/boss_nave',
     'items/gemma',
   ];
 

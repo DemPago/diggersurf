@@ -16,14 +16,17 @@ canvas#c{position:fixed;inset:0;display:block;cursor:crosshair}
 #energy{position:absolute;right:18px;top:20px;width:150px;height:14px;border-radius:9px;background:rgba(10,20,40,.45);border:2px solid var(--ink);overflow:hidden}
 #energy i{display:block;height:100%;width:100%;background:linear-gradient(#ffe38a,#ffa43a);border-radius:8px;transition:width .08s}
 #energy.low i{background:linear-gradient(#9fb3c8,#6a8099)}
+#xp{position:absolute;right:18px;top:42px;width:150px;height:10px;border-radius:7px;background:rgba(10,20,40,.45);border:2px solid var(--ink);overflow:visible}
+#xp i{display:block;height:100%;width:0;background:linear-gradient(#b9ffc9,#4fd47a);border-radius:5px;transition:width .15s}
+#xp b{position:absolute;right:0;top:12px;font-size:13px;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 #combo{position:absolute;left:50%;top:62px;transform:translateX(-50%);font-size:22px;color:#ffe38a;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 #bossbar{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(560px,80vw);text-align:center}
 #bossbar span{font-size:20px;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;letter-spacing:1px}
 #bossbar div{margin-top:4px;height:18px;border-radius:10px;border:3px solid var(--ink);background:rgba(10,10,20,.55);overflow:hidden}
 #bossbar i{display:block;height:100%;width:100%;background:linear-gradient(#ff8a7a,#d8322e)}
-#progress{position:absolute;right:18px;top:46px;width:150px;height:8px;border-radius:6px;background:rgba(10,20,40,.4);border:2px solid var(--ink)}
+#progress{position:absolute;right:18px;top:78px;width:200px;height:10px;border-radius:6px;background:rgba(10,20,40,.4);border:2px solid var(--ink)}
 #progress i{display:block;height:100%;width:0;background:#7be0d0;border-radius:4px}
-#progress span{position:absolute;right:0;top:10px;font-size:12px;opacity:.85;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+#progress span{position:absolute;right:0;top:14px;font-size:14px;white-space:nowrap;opacity:1;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 
 /* titolo del mondo */
 #banner{position:fixed;left:0;right:0;top:15%;text-align:center;pointer-events:none;opacity:0}
@@ -66,3 +69,5 @@ button{font-family:inherit}
   #score{font-size:30px}
   .w{width:min(300px,86vw)}
 }
+
+#goalnote{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:24px;color:#ffe38a;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}

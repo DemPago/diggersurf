@@ -1,6 +1,6 @@
 # DiggerSurf — lista asset
 
-Gioco arcade web originale. Il protagonista è **Gelo**, una creatura mutaforma che cambia aspetto in ogni mondo.
+Gioco arcade web originale. Il protagonista è **Gelo**, un velocista blu con aculei all'indietro che cambia forma in ogni mondo (personaggio originale).
 Se un file manca il gioco usa il disegno procedurale su Canvas, quindi si può partire anche senza immagini.
 
 ## Stile artistico (uguale per tutti gli asset)
@@ -19,30 +19,34 @@ Prompt base per generare le immagini (da completare con il soggetto):
 ## Protagonista (cartella `assets/player/`)
 | File | Dimensione | Contenuto |
 |---|---|---|
-| `gelo_abisso.png` | 256×256 | Gelo a forma di pesce tondo |
-| `gelo_dune.png` | 256×256 | Gelo a forma di talpa scavatrice |
-| `gelo_vulcano.png` | 256×256 | Gelo a forma di uccello di brace |
+| `gelo_abisso.png` | 256×256 | Gelo: pesce velocista blu con aculei all'indietro, pinne arancioni e sguardo spavaldo |
+| `gelo_dune.png` | 256×256 | Gelo: talpa blu con aculei, occhialoni e artigli |
+| `gelo_vulcano.png` | 256×256 | Gelo: uccello blu con aculei, coda e ala di fiamma |
 | `gelo_tuffo.png` | 256×256 | posa di tuffo verso il basso (usata da tutte le forme, tinta dal gioco) |
 
-## Nemici (cartella `assets/enemies/`), 192×192 ciascuno
-| File | Mondo | Soggetto |
+## Barche nemiche (cartella `assets/enemies/`), sul filo dell'acqua
+Disegnate di profilo con la prua a destra, appoggiate sulla linea dell'acqua (la parte sommersa si vede tenue).
+Una sola immagine per tipo: il gioco la colora e la adatta al mondo solo se usi il disegno procedurale.
+| File | Dimensione | Soggetto |
 |---|---|---|
-| `abisso_medusa.png` | Abisso | medusa luminosa |
-| `abisso_ricci.png` | Abisso | riccio di mare con aculei (armatura) |
-| `abisso_cannone.png` | Abisso | pesce-cannone che spara bolle |
-| `dune_scorpione.png` | Dune | scorpione di vetro |
-| `dune_scarabeo.png` | Dune | scarabeo corazzato (armatura) |
-| `dune_cactus.png` | Dune | cactus che lancia spine |
-| `vulcano_salamandra.png` | Vulcano | salamandra di fuoco |
-| `vulcano_golem.png` | Vulcano | golem di ossidiana (armatura) |
-| `vulcano_pipistrello.png` | Vulcano | pipistrello di cenere |
+| `barca_piccola.png` | 384×256 | barchetta con un cacciatore che lancia arpioni |
+| `barca_corazzata.png` | 448×256 | chiatta corazzata con cannone (armatura) |
+| `barca_veloce.png` | 448×192 | motoscafo veloce che sfreccia sull'acqua |
 
-## Boss (cartella `assets/bosses/`), 512×512 ciascuno
+## Pericolo sott'acqua, uno per mondo (`assets/enemies/`), 192×192
 | File | Soggetto |
 |---|---|
-| `boss_abisso.png` | **Re Corallo**, grande creatura di corallo con corona di tentacoli |
-| `boss_dune.png` | **Colosso di Sabbia**, gigante di sabbia e cristalli |
-| `boss_vulcano.png` | **Wyrm di Magma**, serpente-drago di lava |
+| `abisso_ricci.png` | riccio di mare con aculei (armatura) |
+| `dune_scarabeo.png` | scarabeo corazzato (armatura) |
+| `vulcano_golem.png` | golem di ossidiana (armatura) |
+
+## Cibo
+Il cibo è piccolo e viene disegnato dal gioco (pesciolini, larve, scintille), non servono immagini.
+
+## L'unico boss (`assets/bosses/`)
+| File | Dimensione | Soggetto |
+|---|---|---|
+| `boss_nave.png` | 768×512 | **Nave Magmatica**, grande nave da guerra con capitano e cannoni (ultimo mondo) |
 
 ## Oggetti e proiettili (cartella `assets/items/`)
 | File | Dimensione | Contenuto |
@@ -63,4 +67,4 @@ Per ogni mondo **3 livelli**. Tutti **1920×1080**, con i bordi sinistro e destr
 `<mondo>` = `abisso`, `dune`, `vulcano` (9 file in tutto).
 
 ## Totale
-4 + 9 + 3 + 4 + 9 = **29 immagini**. Gli altri 4 mondi futuri seguiranno la stessa convenzione dei nomi.
+Gelo 3 + barche 3 + pericoli 3 + boss 1 + gemma 1 + sfondi 9 = **20 immagini**. Gli altri mondi futuri seguiranno la stessa convenzione dei nomi.

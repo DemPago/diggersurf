@@ -1,5 +1,6 @@
 /* DiggerSurf — dati dei mondi.
-   Tutti i colori sono in formato #rrggbb. Le profondità sono in pixel sotto la superficie (y = 0). */
+   Tutti i colori sono in formato #rrggbb. Le profondità sono in pixel sotto la superficie (y = 0).
+   Sul filo dell'acqua ci sono le BARCHE (i nemici), sott'acqua c'è soprattutto CIBO. */
 (function () {
   const DS = (window.DS = window.DS || {});
 
@@ -8,11 +9,14 @@
   // Altezza della superficie in un punto: la usano sia la fisica sia il disegno.
   DS.surfY = (x, t) => Math.sin(x * 0.011 + t * 1.6) * 3.5 + Math.sin(x * 0.027 - t * 1.1) * 2;
 
+  // Livelli di Gelo: soglie di esperienza (cibo mangiato)
+  DS.LEVELS = [0, 8, 22, 44, 76];
+
   DS.WORLDS = [
     {
       id: 'abisso', name: 'Abisso', form: 'fish',
-      tagline: 'Acque gelide. Nuota, scatta e impara a saltare fuori.',
-      title: 'Capitolo I: Abisso', sub: 'Gelo diventa pesce. Scatta, tuffati e rompi il corallo.',
+      tagline: 'Mangia sott\'acqua, salta fuori e piomba sulle barche.',
+      title: 'Capitolo I: Abisso', sub: 'Cibo là sotto, cacciatori lassù. Mangia, cresci e affonda 10 barche.',
       sky: ['#eaf4fc', '#c6e0f3', '#9ccbe9'], horizon: '#d8e9f5', sun: '#fff7da',
       med: ['#5fabd2', '#4189b6', '#25608e', '#0c3055'], foam: '#ffffff',
       tex: { cells: 24, edge: [235, 248, 255], edgeA: 0.55, cellA: 0.1, cellRGB: [255, 255, 255], size: 400 },
@@ -23,18 +27,21 @@
       underNear: { kind: 'rocks', col: '#08233f', n: 6, h: [90, 260], w: [140, 300] },
       particle: 'bubble', accent: '#ff7a6b', gem: '#4ff0e0',
       phys: { drag: 1.7, maxSpeed: 520, gravity: 1750, boost: 920 },
-      enemies: [
-        { kind: 'jelly',  hp: 12, armor: 0,   size: 46, depth: [220, 900],   atk: 'lunge', speed: 70, w: 0.4 },
-        { kind: 'urchin', hp: 34, armor: 560, size: 44, depth: [500, 1500],  atk: 'none',  speed: 45, w: 0.3 },
-        { kind: 'puffer', hp: 20, armor: 0,   size: 50, depth: [300, 1300],  atk: 'shoot', speed: 65, w: 0.3 },
+      boatPal: { hull: '#9a6240', trim: '#f0dcae', accent: '#e8603a', deco: 'none', metal: '#8aa0b4' },
+      boats: [
+        { kind: 'skiff',  hp: 14, armor: 0,   size: 46, atk: 'shoot', speed: 60, w: 0.42 },
+        { kind: 'barge',  hp: 38, armor: 560, size: 58, atk: 'fan',   speed: 40, w: 0.26 },
+        { kind: 'raider', hp: 18, armor: 0,   size: 44, atk: 'lunge', speed: 85, w: 0.32 },
       ],
-      boss: { kind: 'coral', name: 'RE CORALLO', hp: 360, armor: 540, size: 150 },
+      hazard: { kind: 'urchin', hp: 30, armor: 560, size: 40, depth: [500, 1500] },
+      food: { kind: 'fish', cols: ['#ffd25a', '#ff9a5a', '#7be0d0'] },
+      goal: 10,
       proj: '#9be7ff',
     },
     {
       id: 'dune', name: 'Dune', form: 'mole',
-      tagline: 'Sabbia profonda. Scava a velocità folle e vola dalle dune.',
-      title: 'Capitolo II: Dune', sub: 'Gelo diventa talpa. La sabbia nasconde qualcosa di enorme.',
+      tagline: 'Scava nella sabbia, spicca il volo e piomba sulle slitte a vela.',
+      title: 'Capitolo II: Dune', sub: 'Larve là sotto, predoni lassù. Mangia, cresci e affonda 12 barche.',
       sky: ['#fde3ae', '#f8c882', '#ec9d63'], horizon: '#f5cf9a', sun: '#fff3c9',
       med: ['#ecbf72', '#d99e55', '#a76a3a', '#4d2c26'], foam: '#fff1cf',
       tex: { cells: 18, edge: [255, 240, 200], edgeA: 0.32, cellA: 0.1, cellRGB: [120, 60, 20], size: 420 },
@@ -45,18 +52,21 @@
       underNear: { kind: 'mounds', col: '#3b201f', n: 6, h: [80, 220], w: [260, 520] },
       particle: 'mote', accent: '#6fd3c0', gem: '#ffd34f',
       phys: { drag: 2.5, maxSpeed: 500, gravity: 1800, boost: 900 },
-      enemies: [
-        { kind: 'scorpion', hp: 16, armor: 0,   size: 48, depth: [200, 900],  atk: 'lunge', speed: 75, w: 0.4 },
-        { kind: 'scarab',   hp: 36, armor: 560, size: 46, depth: [450, 1500], atk: 'none',  speed: 55, w: 0.3 },
-        { kind: 'cactus',   hp: 22, armor: 0,   size: 50, depth: [300, 1300], atk: 'shoot', speed: 40, w: 0.3 },
+      boatPal: { hull: '#b8763a', trim: '#f6e2b0', accent: '#4aa3a0', deco: 'sail', metal: '#a58a68' },
+      boats: [
+        { kind: 'skiff',  hp: 16, armor: 0,   size: 46, atk: 'shoot', speed: 65, w: 0.42 },
+        { kind: 'barge',  hp: 40, armor: 560, size: 58, atk: 'fan',   speed: 40, w: 0.26 },
+        { kind: 'raider', hp: 20, armor: 0,   size: 44, atk: 'lunge', speed: 90, w: 0.32 },
       ],
-      boss: { kind: 'colossus', name: 'COLOSSO DI SABBIA', hp: 420, armor: 560, size: 160 },
+      hazard: { kind: 'scarab', hp: 34, armor: 560, size: 42, depth: [450, 1500] },
+      food: { kind: 'grub', cols: ['#f6e8b0', '#efc86e', '#e0975a'] },
+      goal: 12,
       proj: '#ffe39a',
     },
     {
       id: 'vulcano', name: 'Vulcano', form: 'bird',
-      tagline: 'Lava e cenere. Brucia l\'aria, poi cadi come un meteorite.',
-      title: 'Capitolo III: Vulcano', sub: 'Gelo diventa uccello di brace. Il Wyrm dorme sotto la lava.',
+      tagline: 'Nuota nella lava, brucia l\'aria e piomba sulle zattere.',
+      title: 'Capitolo III: Vulcano', sub: 'Ultimo mondo. Affonda 8 barche e affronta la Nave Magmatica.',
       sky: ['#2b1c33', '#6a2c3a', '#d4643b'], horizon: '#ea8a52', sun: '#ffd89a',
       med: ['#ffb040', '#f5651f', '#d23a16', '#7a170a'], foam: '#ffd884', heat: true, darkK: 0.3,
       tex: { cells: 20, edge: [255, 236, 150], edgeA: 0.85, cellA: 0.14, cellRGB: [90, 14, 4], size: 400 },
@@ -67,12 +77,16 @@
       underNear: { kind: 'spires', col: '#1d0605', n: 6, h: [100, 280], w: [120, 260] },
       particle: 'ember', accent: '#ffcf4a', gem: '#ff6b9a',
       phys: { drag: 2.0, maxSpeed: 520, gravity: 1750, boost: 940 },
-      enemies: [
-        { kind: 'salamander', hp: 18, armor: 0,   size: 48, depth: [200, 900],  atk: 'lunge', speed: 80, w: 0.4 },
-        { kind: 'golem',      hp: 40, armor: 600, size: 50, depth: [450, 1500], atk: 'none',  speed: 40, w: 0.3 },
-        { kind: 'bat',        hp: 14, armor: 0,   size: 44, depth: [250, 1100], atk: 'shoot', speed: 90, w: 0.3 },
+      boatPal: { hull: '#3a2c46', trim: '#ff9a3a', accent: '#ff5a2a', deco: 'torch', metal: '#5b4a70' },
+      boats: [
+        { kind: 'skiff',  hp: 18, armor: 0,   size: 46, atk: 'shoot', speed: 70, w: 0.42 },
+        { kind: 'barge',  hp: 42, armor: 600, size: 58, atk: 'fan',   speed: 40, w: 0.26 },
+        { kind: 'raider', hp: 22, armor: 0,   size: 44, atk: 'lunge', speed: 95, w: 0.32 },
       ],
-      boss: { kind: 'wyrm', name: 'WYRM DI MAGMA', hp: 480, armor: 580, size: 150 },
+      hazard: { kind: 'golem', hp: 40, armor: 600, size: 46, depth: [450, 1500] },
+      food: { kind: 'wisp', cols: ['#ffe27a', '#ffa23a', '#ff6a4a'] },
+      goal: 8,
+      boss: { kind: 'ship', name: 'NAVE MAGMATICA', hp: 520, armor: 580, size: 130 },
       proj: '#ffb347',
     },
   ];

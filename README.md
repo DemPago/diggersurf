@@ -1,19 +1,19 @@
 # DiggerSurf
 
-Gioco arcade web per browser (desktop e telefono). Gelo, una creatura mutaforma, nuota, scava e vola in tre mondi:
-**Abisso**, **Dune**, **Vulcano**. Ogni mondo ha tre nemici, un boss a fasi e una Gemma Magica che sblocca il mondo dopo.
+Gioco arcade web per browser, da giocare con la tastiera. Gelo, una creatura mutaforma, nuota, scava e vola in tre mondi:
+**Abisso**, **Dune**, **Vulcano**. Ogni mondo ha tre tipi di barche nemiche, cibo da mangiare e una Gemma Magica che sblocca il mondo dopo. L'ultimo ha l'unico boss.
 
-## Controlli
-- Mouse (o dito trascinato): guida Gelo
-- **Click / Spazio / tocco**: scatto
-- In aria, mentre scendi: **tuffo DONK!**
-- Tastiera: WASD o frecce · **M** audio
+## Controlli (solo tastiera)
+- **Frecce** o **WASD**: nuota, scava, vola. Se non premi nulla Gelo si ferma, frenato dal mezzo.
+- **Spazio**: scatto. In aria, mentre scendi, **Spazio** = tuffo **DONK!**
+- **M**: audio
 
 ## Come si gioca
-- Lo scatto e il tuffo ti danno la velocità che serve per rompere i nemici corazzati.
-- Se li colpisci troppo piano senti **CLINK!** e rimbalzi.
-- Un cerchio rosso con "!" avverte che il nemico sta per attaccare: hai un istante per schivare.
-- Ogni 5 nemici sconfitti recuperi un cuore. Dopo 10 compare il boss.
+- Sott'acqua (o nella sabbia, o nella lava) c'è il **cibo**: mangialo per **crescere**. Gelo diventa più grande a ogni boccone e sale di livello (più danno, un cuore in più).
+- Sul filo dell'acqua ci sono le **barche** nemiche: lanciano arpioni (un cerchio rosso mostra dove cadranno).
+- Per colpirle salta fuori dall'acqua e piomba con il DONK!, oppure spingiti da sotto con lo scatto.
+- Se colpisci troppo piano un nemico corazzato senti **CLINK!** e rimbalzi.
+- Affonda le barche per riempire la barra: nei primi due mondi compare la **Gemma Magica**, nell'ultimo arriva **l'unico boss** del gioco, la Nave Magmatica.
 
 ## Aprirlo in locale
 Basta aprire `index.html` nel browser. Oppure, dalla cartella del gioco:
