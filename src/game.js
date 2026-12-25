@@ -182,11 +182,11 @@
     let lv = 1; DS.LEVELS.forEach((th, i) => { if (G.xp >= th) lv = i + 1; });
     if (lv > G.lvl) levelUp(lv);
   }
-  const GEAR_MSG = { 2: 'ELMO CON SPUNTONI!', 3: 'ARMATURA! (+1 scudo)', 4: 'SPUNTONI GRANDI! (+1 scudo)', 5: 'CORONA D\'ORO! (+1 scudo)' };
+  const GEAR_MSG = { 2: 'ELMO CON SPUNTONI!', 3: 'ARMATURA! (para 3 colpi)', 4: 'SPUNTONI GRANDI! Armatura riparata', 5: 'CORONA D\'ORO! Armatura riparata' };
   function levelUp(lv) {
     const P = G.P;
     G.lvl = lv; P.lvl = lv;
-    if (lv >= 3) P.shield = Math.min(3, P.shield + 1);
+    if (lv >= 3) P.shield = 3;                           // ogni livello ripara l'armatura
     P.hp = Math.min(P.maxHp, P.hp + 1); P.en = 100;
     text(P.x, P.y - 80 * P.scale, 'LIVELLO ' + lv + '!', '#ffe38a', 46);
     text(P.x, P.y - 40 * P.scale, GEAR_MSG[lv] || '', '#cfe8ff', 26);
@@ -274,7 +274,7 @@
     const P = G.P;
     if (P.inv > 0 || G.state !== 'play' || P.power > 0) return;
     if (G.lvl <= 1) return hurt(1, fx, fy);
-    G.lvl--; P.lvl = G.lvl; G.xp = DS.LEVELS[G.lvl - 1]; P.shield = Math.min(P.shield, Math.max(0, G.lvl - 2));
+    G.lvl--; P.lvl = G.lvl; G.xp = DS.LEVELS[G.lvl - 1]; P.shield = G.lvl >= 3 ? P.shield : 0;
     P.inv = 1.6; G.flash = 0.4; G.shake = 18; G.hitstop = 0.08; G.combo = 0;
     text(P.x, P.y - 90 * P.scale, 'DEVOLUZIONE!', '#d9a6ff', 52); text(P.x, P.y - 50 * P.scale, 'Livello ' + G.lvl, '#fff', 28);
     part('ring', P.x, P.y, 0, 0, 0.8, 260, { front: true });
@@ -353,10 +353,12 @@
   function hurt(n, fx, fy) {
     const P = G.P;
     if (P.inv > 0 || G.state !== 'play' || P.power > 0) return;
-    if (P.shield > 0) {                       // l'armatura assorbe il colpo
+    if (P.shield > 0) {                       // l'armatura assorbe il colpo, ma si rovina
       P.shield--; P.inv = 1.0; G.shake = 8; G.hitstop = 0.05; G.combo = 0;
-      for (let i = 0; i < 8; i++) part('spark', P.x, P.y, rnd(-1, 1) * 420, rnd(-1, 1) * 420, 0.35, 2.4);
-      text(P.x, P.y - 50 * P.scale, 'Parato!', '#9fd2ff', 30); A.sfx('clink');
+      const broke = P.shield === 0;
+      for (let i = 0; i < (broke ? 26 : 8); i++) part('spark', P.x, P.y, rnd(-1, 1) * (broke ? 620 : 420), rnd(-1, 1) * (broke ? 620 : 420), broke ? 0.6 : 0.35, broke ? 3.6 : 2.4);
+      if (broke) { debris(P.x, P.y, 12, '#b9c6d8'); G.shake = 16; G.hitstop = 0.09; part('ring', P.x, P.y, 0, 0, 0.6, 200, { front: true }); }
+      text(P.x, P.y - 50 * P.scale, broke ? 'ARMATURA ROTTA!' : P.shield === 1 ? 'Parato! (incrinata)' : 'Parato! (graffiata)', broke ? '#ff9a7a' : '#9fd2ff', broke ? 40 : 30); A.sfx(broke ? 'hurt' : 'clink');
       return;
     }
     if (!GOD) P.hp -= n;
@@ -743,7 +745,8 @@
     const w = G.world; A.drone(DRONE[wi][0], DRONE[wi][1]);
     banner(w.title, w.sub);
     if (Q.get('boss') === '1') G.sunk = G.world.goal;
-    if (Q.get('lvl') !== null) { const n = Number(Q.get('lvl')); G.xp = DS.LEVELS[n - 1]; G.lvl = n; G.P.lvl = n; G.P.shield = Math.max(0, Math.min(3, n - 2)); G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45)); }
+    if (Q.get('lvl') !== null) { const n = Number(Q.get('lvl')); G.xp = DS.LEVELS[n - 1]; G.lvl = n; G.P.lvl = n; G.P.shield = n >= 3 ? 3 : 0; G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45)); }
+    if (Q.get('sh') !== null) G.P.shield = Number(Q.get('sh'));
     if (Q.get('py') !== null) { G.P.y = Number(Q.get('py')); G.cam.y = G.P.y * 0.82 - 40; }
   }
   $('again').addEventListener('click', () => endAction && endAction());

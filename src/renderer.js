@@ -257,11 +257,12 @@
     bird: { hx: 10, hy: -11, hr: 10, rx: 26, ry: 21, bw: 17, by: 5 },
     dragon: { hx: 25, hy: -13, hr: 10, rx: 30, ry: 21, bw: 18, by: 5 },
   };
-  function gear(c, lvl, form) {
+  function gear(c, lvl, form, sh) {
     if (!lvl || lvl < 2) return;
     const g = GEAR[form], gold = lvl >= 5;
     const st = gold ? ['#fff1a8', '#ffd34f', '#c8901a'] : ['#eef3fa', '#b9c6d8', '#7f8fa6'];
-    if (lvl >= 3) {                                    // armatura sul petto
+    const dmg = clamp(3 - (sh || 0), 0, 3);            // 0 integra, 1 graffiata, 2 incrinata
+    if (lvl >= 3 && sh > 0) {                          // armatura sul petto: si rovina a ogni parata
       c.save(); c.beginPath(); ell(c, 0, 0, g.rx - 1, g.ry - 1); c.clip();
       c.beginPath(); c.moveTo(-g.bw, -1); c.quadraticCurveTo(0, -7, g.bw, -1); c.lineTo(g.bw * 0.85, g.by + 15); c.quadraticCurveTo(0, g.by + 22, -g.bw * 0.85, g.by + 15); c.closePath();
       fs(c, lg(c, 0, -4, 0, g.by + 18, st), 2.8);
@@ -269,8 +270,17 @@
       c.beginPath(); c.moveTo(-g.bw * 0.7, 6); c.quadraticCurveTo(0, 2, g.bw * 0.7, 6); c.moveTo(-g.bw * 0.6, 12); c.quadraticCurveTo(0, 8, g.bw * 0.6, 12); c.stroke();
       c.fillStyle = shade(st[1], 0.5);
       for (const x of [-g.bw * 0.6, 0, g.bw * 0.6]) { c.beginPath(); c.arc(x, 1, 1.9, 0, TAU); c.fill(); }
+      if (dmg >= 1) {                                  // graffi e ammaccatura
+        c.fillStyle = 'rgba(70,50,40,0.28)'; c.beginPath(); c.arc(-g.bw * 0.3, g.by + 6, 6, 0, TAU); c.fill();
+        c.strokeStyle = OL; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-g.bw * 0.1, 0); c.lineTo(g.bw * 0.1, 7); c.lineTo(-g.bw * 0.05, 11);
+        c.moveTo(g.bw * 0.45, 3); c.lineTo(g.bw * 0.3, 9); c.stroke();
+      }
+      if (dmg >= 2) {                                  // incrinata e con un pezzo mancante
+        c.strokeStyle = OL; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-g.bw * 0.7, 2); c.lineTo(-g.bw * 0.3, 8); c.lineTo(-g.bw * 0.5, 14); c.moveTo(g.bw * 0.2, 12); c.lineTo(g.bw * 0.5, 7); c.lineTo(g.bw * 0.7, 14); c.stroke();
+        c.fillStyle = 'rgba(40,20,20,0.75)'; c.beginPath(); c.moveTo(g.bw * 0.45, g.by + 8); c.lineTo(g.bw * 0.85, g.by + 12); c.lineTo(g.bw * 0.6, g.by + 18); c.closePath(); c.fill();
+      }
       c.restore();
-      if (lvl >= 4) for (const sd of [-1, 1]) {        // spallacci con spuntoni
+      if (lvl >= 4 && dmg < 2) for (const sd of [-1, 1]) {        // spallacci con spuntoni (saltano via quando l'armatura è incrinata)
         c.beginPath(); c.moveTo(sd * g.bw * 0.75, -3); c.lineTo(sd * g.bw * 1.0 + sd * 3, -13); c.lineTo(sd * g.bw * 0.45, -6); c.closePath(); fs(c, st[1], 2.4);
       }
     }
@@ -302,7 +312,7 @@
       c.save(); c.translate(-4, 8); c.rotate(Math.sin(t * 10) * 0.3);
       c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-16, 6, -26, 20); c.quadraticCurveTo(-4, 16, 6, 3); c.closePath(); fs(c, TURBO, 2.6);
       c.beginPath(); c.moveTo(-18, 12); c.lineTo(-26, 20); c.lineTo(-8, 15); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.restore();
-      gear(c, P.lvl, 'fish');
+      gear(c, P.lvl, 'fish', P.shield);
       smugEye(c, 17, -6, 6.6, BLUE[1]);
       // ghigno storto con dentino
       c.beginPath(); c.moveTo(33, 3); c.quadraticCurveTo(27, 14, 14, 8.5); c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
@@ -317,7 +327,7 @@
       c.save(); c.beginPath(); ell(c, 0, 0, 32, 23); c.clip(); c.beginPath(); ell(c, 4, 19, 30, 12); c.fillStyle = CREAM; c.fill(); c.restore();
       c.beginPath(); c.moveTo(25, -4); c.lineTo(46, 3); c.lineTo(25, 12); c.closePath(); fs(c, BLUE[0], 3);
       c.beginPath(); ell(c, 46, 3, 5.4, 4.6); fs(c, '#f26d84', 2.6);
-      gear(c, P.lvl, 'mole');
+      gear(c, P.lvl, 'mole', P.shield);
       smugEye(c, 14, -6, 6, BLUE[1]);
       c.beginPath(); c.moveTo(27, 9); c.quadraticCurveTo(22, 17, 12, 11); c.lineWidth = 2.8; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
       c.beginPath(); c.arc(15, -14, 11, Math.PI * 1.05, Math.PI * 1.95); c.lineWidth = 4.5; c.strokeStyle = OL; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#ffd166'; c.stroke();
@@ -348,7 +358,7 @@
       c.beginPath(); c.arc(46, -9, 1.7, 0, TAU); c.fillStyle = OL; c.fill();
       c.beginPath(); c.moveTo(46, -2); c.quadraticCurveTo(36, 4, 22, -1); c.lineWidth = 2.8; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
       c.beginPath(); c.moveTo(35, 2.2); c.lineTo(33, 6.5); c.lineTo(38.4, 1.4); c.closePath(); c.fillStyle = '#fff'; c.fill();
-      gear(c, P.lvl, 'dragon');
+      gear(c, P.lvl, 'dragon', P.shield);
       smugEye(c, 29, -12, 5.4, BLUE[1]);
       // ala davanti
       c.save(); c.translate(2, -10); c.rotate(-0.6 - f * 0.55);
@@ -368,7 +378,7 @@
       c.beginPath(); ell(c, 0, 0, 27, 22); fs(c, lg(c, 0, -22, 0, 22, BLUE), 3.4);
       c.save(); c.beginPath(); ell(c, 0, 0, 26, 21); c.clip(); c.beginPath(); ell(c, 4, 15, 26, 11); c.fillStyle = CREAM; c.fill(); c.restore();
       c.beginPath(); c.moveTo(22, -2); c.lineTo(42, 4); c.lineTo(22, 11); c.closePath(); fs(c, TURBO, 3);
-      gear(c, P.lvl, 'bird');
+      gear(c, P.lvl, 'bird', P.shield);
       smugEye(c, 12, -5, 6, BLUE[1]);
       c.save(); c.translate(-6, -2); c.rotate(-0.5 + f * 0.8);
       c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-14, -34, -4, -56); c.quadraticCurveTo(12, -34, 14, -6); c.closePath(); fs(c, lg(c, 0, 0, 0, -56, ['#ff7a30', '#ff4a24', '#ffb03a']), 3);
