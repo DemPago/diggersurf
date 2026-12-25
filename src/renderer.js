@@ -255,7 +255,7 @@
     fish: { hx: 12, hy: -12, hr: 11, rx: 34, ry: 19, bw: 20, by: 4 },
     mole: { hx: 13, hy: -13, hr: 11, rx: 32, ry: 23, bw: 22, by: 6 },
     bird: { hx: 10, hy: -11, hr: 10, rx: 26, ry: 21, bw: 17, by: 5 },
-    dragon: { hx: 25, hy: -13, hr: 10, rx: 30, ry: 21, bw: 18, by: 5 },
+    dragon: { hx: 26, hy: -8, hr: 8, rx: 32, ry: 11, bw: 13, by: -3 },
   };
   function gear(c, lvl, form, sh) {
     if (!lvl || lvl < 2) return;
@@ -343,25 +343,25 @@
       const f = Math.sin(t * 9), boost = P.boostT > 0 || P.dive;
       glow(c, 0, 0, 70, '#ff7a30', 0.35);
       // coda a punta
-      c.beginPath(); c.moveTo(-20, 2); c.quadraticCurveTo(-44, 14 + f * 4, -64, -4 + f * 8); c.lineTo(-74, -16 + f * 8); c.lineTo(-60, 6 + f * 6); c.quadraticCurveTo(-42, 24 + f * 3, -20, 12); c.closePath(); fs(c, lg(c, 0, -10, 0, 20, BLUE), 3);
+      c.beginPath(); c.moveTo(-24, -3); c.quadraticCurveTo(-48, 9 + f * 4, -68, -2 + f * 8); c.lineTo(-82, -15 + f * 8); c.lineTo(-66, 6 + f * 6); c.quadraticCurveTo(-46, 19 + f * 3, -24, 6); c.closePath(); fs(c, lg(c, 0, -10, 0, 16, BLUE), 3);
       // ala dietro
-      c.save(); c.translate(-6, -12); c.rotate(-0.3 + f * 0.5);
+      c.save(); c.translate(-6, -8); c.rotate(-0.3 + f * 0.5); c.scale(0.7, 0.7);
       c.beginPath(); c.moveTo(0, 0); c.lineTo(-30, -46); c.quadraticCurveTo(-22, -24, -14, -30); c.quadraticCurveTo(-10, -14, 0, -18); c.quadraticCurveTo(6, -8, 12, -6); c.closePath(); fs(c, '#ff7a3a', 2.8); c.restore();
-      c.beginPath(); ell(c, 0, 0, 30, 20); fs(c, lg(c, 0, -20, 0, 20, BLUE), 3.4);
-      c.save(); c.beginPath(); ell(c, 0, 0, 29, 19); c.clip(); c.beginPath(); ell(c, 6, 16, 30, 11); c.fillStyle = CREAM; c.fill();
-      c.strokeStyle = 'rgba(160,120,70,0.5)'; c.lineWidth = 1.6; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * 8 + 4, 9); c.lineTo(i * 8 + 4, 20); c.stroke(); } c.restore();
+      c.beginPath(); ell(c, 0, 0, 33, 11.5); fs(c, lg(c, 0, -12, 0, 12, BLUE), 3.2);
+      c.save(); c.beginPath(); ell(c, 0, 0, 32, 10.5); c.clip(); c.beginPath(); ell(c, 6, 9, 32, 6); c.fillStyle = CREAM; c.fill();
+      c.strokeStyle = 'rgba(160,120,70,0.5)'; c.lineWidth = 1.6; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * 8 + 4, 5); c.lineTo(i * 8 + 4, 12); c.stroke(); } c.restore();
       // spine dorsali
-      for (let i = 0; i < 4; i++) { const x = -16 + i * 11; c.beginPath(); c.moveTo(x - 4, -17); c.lineTo(x + 1, -28 + i); c.lineTo(x + 5, -16); c.closePath(); fs(c, '#ff7a3a', 2.2); }
+      for (let i = 0; i < 4; i++) { const x = -16 + i * 11; c.beginPath(); c.moveTo(x - 3, -10); c.lineTo(x + 1, -19 + i); c.lineTo(x + 4, -9); c.closePath(); fs(c, '#ff7a3a', 2.2); }
       // testa con muso
-      c.beginPath(); c.moveTo(14, -16); c.quadraticCurveTo(30, -26, 44, -12); c.quadraticCurveTo(52, -7, 46, -1); c.quadraticCurveTo(32, 6, 16, 0); c.closePath(); fs(c, lg(c, 0, -26, 0, 4, BLUE), 3);
-      for (const dx of [0, 9]) { c.beginPath(); c.moveTo(18 + dx, -19); c.quadraticCurveTo(10 + dx, -36, -2 + dx, -38); c.quadraticCurveTo(8 + dx, -28, 12 + dx, -16); c.closePath(); fs(c, '#f3e3b0', 2.4); }
-      c.beginPath(); c.arc(46, -9, 1.7, 0, TAU); c.fillStyle = OL; c.fill();
-      c.beginPath(); c.moveTo(46, -2); c.quadraticCurveTo(36, 4, 22, -1); c.lineWidth = 2.8; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
-      c.beginPath(); c.moveTo(35, 2.2); c.lineTo(33, 6.5); c.lineTo(38.4, 1.4); c.closePath(); c.fillStyle = '#fff'; c.fill();
+      c.beginPath(); c.moveTo(16, -9); c.quadraticCurveTo(30, -17, 43, -8); c.quadraticCurveTo(51, -4, 46, 1); c.quadraticCurveTo(32, 5, 18, 2); c.closePath(); fs(c, lg(c, 0, -17, 0, 4, BLUE), 3);
+      for (const dx of [0, 9]) { c.beginPath(); c.moveTo(19 + dx, -12); c.quadraticCurveTo(11 + dx, -26, 0 + dx, -27); c.quadraticCurveTo(9 + dx, -19, 13 + dx, -9); c.closePath(); fs(c, '#f3e3b0', 2.4); }
+      c.beginPath(); c.arc(45, -4, 1.5, 0, TAU); c.fillStyle = OL; c.fill();
+      c.beginPath(); c.moveTo(46, 0); c.quadraticCurveTo(36, 5, 22, 1); c.lineWidth = 2.8; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
+      c.beginPath(); c.moveTo(35, 3.6); c.lineTo(33, 7.5); c.lineTo(38.4, 2.8); c.closePath(); c.fillStyle = '#fff'; c.fill();
       gear(c, P.lvl, 'dragon', P.shield);
-      smugEye(c, 29, -12, 5.4, BLUE[1]);
+      smugEye(c, 30, -6, 4.6, BLUE[1]);
       // ala davanti
-      c.save(); c.translate(2, -10); c.rotate(-0.6 - f * 0.55);
+      c.save(); c.translate(2, -7); c.rotate(-0.6 - f * 0.55); c.scale(0.72, 0.72);
       c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -54); c.quadraticCurveTo(-2, -34, 8, -40); c.quadraticCurveTo(10, -22, 20, -26); c.quadraticCurveTo(20, -10, 26, -4); c.closePath(); fs(c, lg(c, 0, 0, 0, -54, ['#ffb03a', '#ff6a2a', '#d94a18']), 3); c.restore();
       if (boost) { const l = 30 + Math.sin(t * 40) * 8; glow(c, 56, -4, 46, '#ffb347', 0.8);
         c.beginPath(); c.moveTo(48, -6); c.quadraticCurveTo(48 + l * 0.6, -16, 48 + l, -4); c.quadraticCurveTo(48 + l * 0.6, 8, 48, 0); c.closePath(); fs(c, lg(c, 48, 0, 48 + l, 0, ['#ffe38a', '#ff9a3a', '#ff4a24']), 2.4); }
@@ -664,6 +664,7 @@
     drawFood(ctx, G, V);
     drawHearts(ctx, G, V);
     drawPellets(ctx, G, V);
+    drawMines(ctx, G, V);
     for (const e of G.enemies) if (!e.boss) drawEnemy(ctx, e, G, V);
     if (G.boss) drawEnemy(ctx, G.boss, G, V);
     drawProjs(ctx, G, V);
@@ -863,6 +864,20 @@
     if (P.power > 0) { const [px, py] = sxy(G, V, P.x, P.y); glow(ctx, px, py, 120 * P.scale + Math.sin(G.t * 14) * 10, '#ffd34f', 0.55); }
   }
 
+  function drawMines(ctx, G, V) {
+    for (const m of G.mines) {
+      const [sx, sy] = sxy(G, V, m.x, m.y + Math.sin(G.t * 1.6 + m.ph) * 8);
+      if (sx < -60 || sx > V.VW + 60 || sy < -60 || sy > V.VH + 60) continue;
+      const blink = Math.sin(G.t * 7 + m.ph) > 0.3;
+      glow(ctx, sx, sy, 60, '#b05cff', 0.4);
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(G.t * 0.4 + m.ph);
+      for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-6, -20); ctx.lineTo(0, -34); ctx.lineTo(6, -20); ctx.closePath(); fs(ctx, '#7a5aa8', 2.4); }
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); fs(ctx, lg(ctx, -22, -22, 22, 22, ['#8a6cc0', '#3b1d6a', '#1e0d3a']), 3.4);
+      ctx.restore();
+      glow(ctx, sx, sy, blink ? 26 : 10, '#ff5a6a', blink ? 0.95 : 0.4);
+      ctx.beginPath(); ctx.arc(sx, sy, 5, 0, TAU); ctx.fillStyle = blink ? '#ff8a96' : '#7a2a3a'; ctx.fill();
+    }
+  }
   function drawFood(ctx, G, V) {
     const t = G.t;
     for (const f of G.food) {

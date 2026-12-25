@@ -59,7 +59,7 @@
   function newGame(wi, state) {
     const w = DS.WORLDS[wi];
     G = {
-      wi, world: w, state, hearts: [], heartT: 8, pellets: [], pelT: 0, pelInit: false, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
+      wi, world: w, state, hearts: [], heartT: 8, mines: [], mineT: 0, pellets: [], pelT: 0, pelInit: false, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
       hitstop: 0, flash: 0, white: 0, shake: 0, enemies: [], food: [], projs: [], parts: [], texts: [], items: [],
       spawnT: 0.5, hazT: 3, boss: null, bossDone: false, autoT: 0, autoAct: 0, ambT: 0, endT: 0,
       cam: { x: 0, y: -40 },
@@ -570,6 +570,17 @@
       if (G.sunk >= w.goal && !G.boss && !G.bossDone) { if (w.boss) spawnBoss(); else dropGem(); }
       updateFood(dt);
       updatePellets(dt);
+      // livello 5: mine in profondità, ognuna toglie 1 HP
+      if (G.lvl >= 5) {
+        G.mineT -= dt;
+        if (G.mineT <= 0) { G.mineT = 2.2; if (G.mines.length < 12) { const side = Math.random() < 0.5 ? -1 : 1; G.mines.push({ x: P.x + side * rnd(500, 1500), y: rnd(380, 1900), ph: Math.random() * 6 }); } }
+        for (const m of G.mines) {
+          if (Math.hypot(P.x - m.x, P.y - m.y) < P.r + 26) {
+            m.dead = true; part('ring', m.x, m.y, 0, 0, 0.5, 190, { front: true }); for (let i = 0; i < 16; i++) part('spark', m.x, m.y, rnd(-1, 1) * 520, rnd(-1, 1) * 520, 0.45, 3); for (let i = 0; i < 8; i++) part('bubble', m.x, m.y, rnd(-1, 1) * 160, rnd(-1, 1) * 160, 0.9, rnd(3, 8)); G.shake = Math.max(G.shake, 10); A.sfx('boom'); hurt(1, m.x, m.y); text(m.x, m.y - 40, 'MINA!', '#d9a6ff', 30);
+          }
+        }
+        G.mines = G.mines.filter((m) => !m.dead && Math.abs(m.x - P.x) < 2600);
+      } else G.mines.length = 0;
       // cuori sospesi sopra l'acqua: si prendono saltando fuori
       G.heartT -= dt;
       if (G.heartT <= 0) { G.heartT = rnd(11, 17); if (G.hearts.length < 2) G.hearts.push({ x: P.x + rnd(-800, 800), y: -rnd(140, 280), life: 24 }); }
