@@ -59,11 +59,11 @@
   function newGame(wi, state) {
     const w = DS.WORLDS[wi];
     G = {
-      wi, world: w, state, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
+      wi, world: w, state, hearts: [], heartT: 8, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
       hitstop: 0, flash: 0, white: 0, shake: 0, enemies: [], food: [], projs: [], parts: [], texts: [], items: [],
       spawnT: 0.5, hazT: 3, boss: null, bossDone: false, autoT: 0, autoAct: 0, ambT: 0, endT: 0,
       cam: { x: 0, y: -40 },
-      P: { x: 0, y: 320, vx: 0, vy: 0, hp: 5, maxHp: 5, en: 100, inv: 0, boostT: 0, dive: false, air: false, airT: 0, face: 1, ang: 0, sq: 0, r: 22, scale: 1, trail: [], trT: 0 },
+      P: { x: 0, y: 320, vx: 0, vy: 0, hp: 5, maxHp: 5, lvl: 1, shield: 0, en: 100, inv: 0, boostT: 0, dive: false, air: false, airT: 0, face: 1, ang: 0, sq: 0, r: 22, scale: 1, trail: [], trT: 0 },
     };
     if (state !== 'menu') {
       for (let i = 0; i < 34; i++) spawnFood(true);
@@ -121,22 +121,30 @@
   }
   function eat(f) {
     const P = G.P;
-    G.xp += f.xp; G.eaten++; G.score += 10 * (f.tier + 1);
+    G.eaten++; G.score += 10 * (f.tier + 1);
     P.en = Math.min(100, P.en + 5 + f.tier * 4); P.sq = 0.1;
     for (let i = 0; i < 6; i++) part('bubble', f.x, f.y, rnd(-1, 1) * 90, -rnd(20, 110), 0.7, rnd(2, 5));
     part('ring', f.x, f.y, 0, 0, 0.4, 40 + f.tier * 14, { front: true });
     text(f.x, f.y - 14, '+' + f.xp, '#9bffb0', 22 + f.tier * 4);
     A.sfx('eat');
+    gainXp(f.xp);
+  }
+  // Esperienza: la danno il cibo e, di più, i nemici sconfitti.
+  function gainXp(n) {
+    G.xp += n;
     let lv = 1; DS.LEVELS.forEach((th, i) => { if (G.xp >= th) lv = i + 1; });
     if (lv > G.lvl) levelUp(lv);
   }
+  const GEAR_MSG = { 2: 'ELMO CON SPUNTONI!', 3: 'ARMATURA! (+1 scudo)', 4: 'SPUNTONI GRANDI! (+1 scudo)', 5: 'CORONA D\'ORO! (+1 scudo)' };
   function levelUp(lv) {
     const P = G.P;
-    G.lvl = lv;
+    G.lvl = lv; P.lvl = lv;
+    if (lv >= 3) P.shield = Math.min(3, P.shield + 1);
     P.hp = Math.min(P.maxHp, P.hp + 1); P.en = 100;
-    text(P.x, P.y - 70, 'LIVELLO ' + lv + '!', '#ffe38a', 44);
-    part('ring', P.x, P.y, 0, 0, 0.8, 220, { front: true });
-    G.white = 0.12; A.sfx('level');
+    text(P.x, P.y - 80 * P.scale, 'LIVELLO ' + lv + '!', '#ffe38a', 46);
+    text(P.x, P.y - 40 * P.scale, GEAR_MSG[lv] || '', '#cfe8ff', 26);
+    part('ring', P.x, P.y, 0, 0, 0.8, 240, { front: true });
+    G.white = 0.14; A.sfx('level');
   }
 
   /* ------------------------------------------------------------ nemici: barche e pericoli */
@@ -257,6 +265,12 @@
   function hurt(n, fx, fy) {
     const P = G.P;
     if (P.inv > 0 || G.state !== 'play') return;
+    if (P.shield > 0) {                       // l'armatura assorbe il colpo
+      P.shield--; P.inv = 1.0; G.shake = 8; G.hitstop = 0.05; G.combo = 0;
+      for (let i = 0; i < 8; i++) part('spark', P.x, P.y, rnd(-1, 1) * 420, rnd(-1, 1) * 420, 0.35, 2.4);
+      text(P.x, P.y - 50 * P.scale, 'Parato!', '#9fd2ff', 30); A.sfx('clink');
+      return;
+    }
     if (!GOD) P.hp -= n;
     P.inv = 1.4; G.flash = 0.35; G.shake = 16; G.hitstop = 0.07; G.combo = 0; G.comboT = 0;
     const a = Math.atan2(P.y - fy, P.x - fx); P.vx += Math.cos(a) * 420; P.vy += Math.sin(a) * 420;
@@ -265,8 +279,9 @@
     if (P.hp <= 0) gameOver();
   }
 
-  function ram(e, speed) {
+  function ram(e, speedRaw) {
     const P = G.P;
+    const speed = speedRaw * (1 + 0.1 * (G.lvl - 1));       // l'elmo con spuntoni rende più forti gli urti
     if (e.armor > 0 && speed < e.armor) {
       // CLINK! troppo piano: rimbalzo
       const a = Math.atan2(P.y - e.y, P.x - e.x), sp = Math.max(260, speed * 0.55);
@@ -302,6 +317,7 @@
     if (e.surface) splash(e.x, DS.surfY(e.x, G.t), e.boss ? 40 : 18, e.boss ? 2 : 1.2);
     part('ring', e.x, e.y, 0, 0, 0.6, e.r * 3, { front: true });
     A.sfx('kill'); G.P.en = Math.min(100, G.P.en + 25);
+    if (!e.boss) { const xp = e.hazard ? 6 : e.armor > 0 ? 14 : 9; text(e.x, e.y - e.r - 34, '+' + xp + ' EXP', '#9bffb0', 22); gainXp(xp); }
     if (e.surface) {                                // lo scafo affondando lascia cibo
       const n = e.boss ? 12 : 3;
       for (let i = 0; i < n; i++) { spawnFood(true, e.x + rnd(-60, 60), 40 + rnd(0, 120)); const f = G.food[G.food.length - 1]; f.tier = 1; f.size = FOOD_SIZE[1]; f.xp = FOOD_XP[1]; f.col = G.world.food.cols[1]; f.vy = 160; }
@@ -324,7 +340,7 @@
     if (newBest) { save.best[k] = G.score; persist(); }
     setTimeout(() => {
       $('endtitle').textContent = 'Ko!';
-      $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (newBest ? ' · <b>nuovo record!</b>' : ' · record ' + (save.best[k] || 0)) + '<br>Barche affondate: ' + G.sunk + ' · Cibo mangiato: ' + G.eaten + ' · Livello ' + G.lvl;
+      $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (newBest ? ' · <b>nuovo record!</b>' : ' · record ' + (save.best[k] || 0)) + '<br>Nemici sconfitti: ' + G.sunk + ' · Cibo mangiato: ' + G.eaten + ' · Livello ' + G.lvl;
       endAction = () => startGame(G.wi);
       $('again').textContent = 'Riprova';
       $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
@@ -463,6 +479,19 @@
       if (G.hazT <= 0) { G.hazT = 5; if (G.enemies.filter((e) => e.hazard).length < 2) spawnHazard(); }
       if (G.sunk >= w.goal && !G.boss && !G.bossDone) { if (w.boss) spawnBoss(); else dropGem(); }
       updateFood(dt);
+      // cuori sospesi sopra l'acqua: si prendono saltando fuori
+      G.heartT -= dt;
+      if (G.heartT <= 0) { G.heartT = rnd(11, 17); if (G.hearts.length < 2) G.hearts.push({ x: P.x + rnd(-800, 800), y: -rnd(140, 280), life: 24 }); }
+      for (const h of G.hearts) {
+        h.life -= dt;
+        if (Math.hypot(P.x - h.x, P.y - h.y) < P.r + 34) {
+          h.life = 0;
+          if (P.hp < P.maxHp) { P.hp++; text(h.x, h.y - 30, '+♥', '#ff8aa0', 44); } else { G.score += 50; text(h.x, h.y - 30, '+50', '#ffe38a', 30); }
+          part('ring', h.x, h.y, 0, 0, 0.5, 90, { front: true }); for (let i = 0; i < 10; i++) part('spark', h.x, h.y, rnd(-1, 1) * 300, rnd(-1, 1) * 300, 0.4, 2.6);
+          A.sfx('level');
+        }
+      }
+      G.hearts = G.hearts.filter((h) => h.life > 0);
       // collisioni
       const list = G.boss ? G.enemies.concat([G.boss]) : G.enemies;
       const speed = Math.hypot(P.vx, P.vy);
@@ -548,9 +577,10 @@
   function hud() {
     if (G.state === 'menu') return;
     const P = G.P;
-    const key = [P.hp, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, G.boss ? Math.round(G.boss.hp) : -1].join('|');
+    const key = [P.hp, P.shield, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, G.boss ? Math.round(G.boss.hp) : -1].join('|');
     if (key === hudKey) return; hudKey = key;
     let h = ''; for (let i = 0; i < P.maxHp; i++) h += '<span class="' + (i < P.hp ? 'full' : 'empty') + '">♥</span>';
+    for (let i = 0; i < P.shield; i++) h += '<span class="sh">⬢</span>';
     $('hearts').innerHTML = h;
     $('score').textContent = G.score;
     $('energy').firstElementChild.style.width = P.en + '%';
@@ -561,7 +591,7 @@
     $('lv').textContent = 'Lv ' + G.lvl + (hi === undefined ? ' MAX' : '');
     $('xp').firstElementChild.style.width = (hi === undefined ? 100 : ((G.xp - lo) / (hi - lo)) * 100) + '%';
     $('progress').firstElementChild.style.width = Math.min(100, (G.sunk / G.world.goal) * 100) + '%';
-    $('plabel').textContent = 'Barche ' + Math.min(G.sunk, G.world.goal) + '/' + G.world.goal + (G.world.boss ? ' · poi il Boss' : ' · poi la Gemma');
+    $('plabel').textContent = 'Nemici ' + Math.min(G.sunk, G.world.goal) + '/' + G.world.goal + (G.world.boss ? ' · poi il Boss' : ' · poi la Gemma');
     $('progress').classList.toggle('hidden', G.state === 'menu' || !!G.boss || G.bossDone);
     $('goalnote').textContent = G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Affonda la Nave Magmatica!' : '';
     const bb = $('bossbar');
@@ -594,6 +624,7 @@
     const w = G.world; A.drone(DRONE[wi][0], DRONE[wi][1]);
     banner(w.title, w.sub);
     if (Q.get('boss') === '1') G.sunk = G.world.goal;
+    if (Q.get('lvl') !== null) { const n = Number(Q.get('lvl')); G.xp = DS.LEVELS[n - 1]; G.lvl = n; G.P.lvl = n; G.P.shield = Math.max(0, Math.min(3, n - 2)); G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45)); }
     if (Q.get('py') !== null) { G.P.y = Number(Q.get('py')); G.cam.y = G.P.y * 0.82 - 40; }
   }
   $('again').addEventListener('click', () => endAction && endAction());

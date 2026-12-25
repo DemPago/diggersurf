@@ -245,6 +245,47 @@
     c.fillStyle = lidCol; c.fill(); c.restore();
     c.beginPath(); c.moveTo(x - r * 1.0, y - r * 0.05); c.lineTo(x + r * 1.0, y - r * 0.6); c.lineWidth = 2.6; c.strokeStyle = OL; c.stroke();
     c.beginPath(); c.ellipse(x, y, r * 0.95, r * 1.2, 0, 0, TAU); c.lineWidth = 2.2; c.strokeStyle = OL; c.stroke();
+    // sopracciglio alzato: faccia da furbetto
+    c.beginPath(); c.moveTo(x - r * 1.0, y - r * 1.7); c.quadraticCurveTo(x + r * 0.1, y - r * 2.45, x + r * 1.3, y - r * 1.5);
+    c.lineWidth = 3.6; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
+  }
+
+  /* --- equipaggiamento: più nemici sconfiggi, più Gelo si corazza --- */
+  const GEAR = {
+    fish: { hx: 12, hy: -12, hr: 11, rx: 34, ry: 19, bw: 20, by: 4 },
+    mole: { hx: 13, hy: -13, hr: 11, rx: 32, ry: 23, bw: 22, by: 6 },
+    bird: { hx: 10, hy: -11, hr: 10, rx: 26, ry: 21, bw: 17, by: 5 },
+  };
+  function gear(c, lvl, form) {
+    if (!lvl || lvl < 2) return;
+    const g = GEAR[form], gold = lvl >= 5;
+    const st = gold ? ['#fff1a8', '#ffd34f', '#c8901a'] : ['#eef3fa', '#b9c6d8', '#7f8fa6'];
+    if (lvl >= 3) {                                    // armatura sul petto
+      c.save(); c.beginPath(); ell(c, 0, 0, g.rx - 1, g.ry - 1); c.clip();
+      c.beginPath(); c.moveTo(-g.bw, -1); c.quadraticCurveTo(0, -7, g.bw, -1); c.lineTo(g.bw * 0.85, g.by + 15); c.quadraticCurveTo(0, g.by + 22, -g.bw * 0.85, g.by + 15); c.closePath();
+      fs(c, lg(c, 0, -4, 0, g.by + 18, st), 2.8);
+      c.strokeStyle = 'rgba(40,50,70,0.55)'; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-g.bw * 0.7, 6); c.quadraticCurveTo(0, 2, g.bw * 0.7, 6); c.moveTo(-g.bw * 0.6, 12); c.quadraticCurveTo(0, 8, g.bw * 0.6, 12); c.stroke();
+      c.fillStyle = shade(st[1], 0.5);
+      for (const x of [-g.bw * 0.6, 0, g.bw * 0.6]) { c.beginPath(); c.arc(x, 1, 1.9, 0, TAU); c.fill(); }
+      c.restore();
+      if (lvl >= 4) for (const sd of [-1, 1]) {        // spallacci con spuntoni
+        c.beginPath(); c.moveTo(sd * g.bw * 0.75, -3); c.lineTo(sd * g.bw * 1.0 + sd * 3, -13); c.lineTo(sd * g.bw * 0.45, -6); c.closePath(); fs(c, st[1], 2.4);
+      }
+    }
+    const n = lvl >= 4 ? 5 : 3, sl = lvl >= 4 ? 14 : 9;     // elmo con spuntoni
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (1.14 + (0.72 * i) / (n - 1)), ca = Math.cos(a), sa = Math.sin(a);
+      const bx = g.hx + ca * g.hr, by = g.hy + sa * g.hr, tx = g.hx + ca * (g.hr + sl), ty = g.hy + sa * (g.hr + sl);
+      c.beginPath(); c.moveTo(bx - sa * 3.4, by + ca * 3.4); c.lineTo(tx, ty); c.lineTo(bx + sa * 3.4, by - ca * 3.4); c.closePath(); fs(c, st[1], 2.4);
+    }
+    c.beginPath(); c.arc(g.hx, g.hy, g.hr, Math.PI * 0.98, TAU * 1.0 + 0.02); c.closePath();
+    fs(c, lg(c, g.hx, g.hy - g.hr, g.hx, g.hy, st), 3);
+    c.beginPath(); c.arc(g.hx, g.hy, g.hr - 3.4, Math.PI * 1.2, Math.PI * 1.55); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2; c.stroke();
+    if (gold) for (const sd of [-1, 1]) {              // corna d'oro
+      c.beginPath(); c.moveTo(g.hx + sd * (g.hr - 1), g.hy - 3); c.quadraticCurveTo(g.hx + sd * (g.hr + 10), g.hy - 12, g.hx + sd * (g.hr + 4), g.hy - 26);
+      c.quadraticCurveTo(g.hx + sd * (g.hr + 2), g.hy - 14, g.hx + sd * (g.hr - 6), g.hy - 6); c.closePath(); fs(c, '#ffd34f', 2.6);
+    }
   }
   const FORMS = {
     fish(c, P, t) {
@@ -260,8 +301,12 @@
       c.save(); c.translate(-4, 8); c.rotate(Math.sin(t * 10) * 0.3);
       c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-16, 6, -26, 20); c.quadraticCurveTo(-4, 16, 6, 3); c.closePath(); fs(c, TURBO, 2.6);
       c.beginPath(); c.moveTo(-18, 12); c.lineTo(-26, 20); c.lineTo(-8, 15); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.restore();
+      gear(c, P.lvl, 'fish');
       smugEye(c, 17, -6, 6.6, BLUE[1]);
-      c.beginPath(); c.moveTo(31, 5); c.quadraticCurveTo(26, 9, 20, 7); c.lineWidth = 2.6; c.strokeStyle = OL; c.stroke();
+      // ghigno storto con dentino
+      c.beginPath(); c.moveTo(33, 3); c.quadraticCurveTo(27, 14, 14, 8.5); c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
+      c.beginPath(); c.moveTo(14, 8.5); c.lineTo(11, 5.5); c.lineWidth = 2.6; c.stroke();
+      c.beginPath(); c.moveTo(26, 9.4); c.lineTo(24, 14); c.lineTo(29.6, 8.2); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = OL; c.stroke();
       c.beginPath(); c.ellipse(0, 0, 31, 17.5, 0, Math.PI * 1.08, Math.PI * 1.55); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 2.4; c.stroke();
     },
     mole(c, P, t) {
@@ -271,7 +316,9 @@
       c.save(); c.beginPath(); ell(c, 0, 0, 32, 23); c.clip(); c.beginPath(); ell(c, 4, 19, 30, 12); c.fillStyle = CREAM; c.fill(); c.restore();
       c.beginPath(); c.moveTo(25, -4); c.lineTo(46, 3); c.lineTo(25, 12); c.closePath(); fs(c, BLUE[0], 3);
       c.beginPath(); ell(c, 46, 3, 5.4, 4.6); fs(c, '#f26d84', 2.6);
+      gear(c, P.lvl, 'mole');
       smugEye(c, 14, -6, 6, BLUE[1]);
+      c.beginPath(); c.moveTo(27, 9); c.quadraticCurveTo(22, 17, 12, 11); c.lineWidth = 2.8; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
       c.beginPath(); c.arc(15, -14, 11, Math.PI * 1.05, Math.PI * 1.95); c.lineWidth = 4.5; c.strokeStyle = OL; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#ffd166'; c.stroke();
       for (let i = 0; i < 2; i++) {
         c.save(); c.translate(16, 14 + i * 3); c.rotate(Math.sin(t * 17 + i * 1.6) * 0.55 + 0.5);
@@ -293,6 +340,7 @@
       c.beginPath(); ell(c, 0, 0, 27, 22); fs(c, lg(c, 0, -22, 0, 22, BLUE), 3.4);
       c.save(); c.beginPath(); ell(c, 0, 0, 26, 21); c.clip(); c.beginPath(); ell(c, 4, 15, 26, 11); c.fillStyle = CREAM; c.fill(); c.restore();
       c.beginPath(); c.moveTo(22, -2); c.lineTo(42, 4); c.lineTo(22, 11); c.closePath(); fs(c, TURBO, 3);
+      gear(c, P.lvl, 'bird');
       smugEye(c, 12, -5, 6, BLUE[1]);
       c.save(); c.translate(-6, -2); c.rotate(-0.5 + f * 0.8);
       c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-14, -34, -4, -56); c.quadraticCurveTo(12, -34, 14, -6); c.closePath(); fs(c, lg(c, 0, 0, 0, -56, ['#ff7a30', '#ff4a24', '#ffb03a']), 3);
@@ -576,6 +624,7 @@
     /* entità */
     drawItems(ctx, G, V);
     drawFood(ctx, G, V);
+    drawHearts(ctx, G, V);
     for (const e of G.enemies) if (!e.boss) drawEnemy(ctx, e, G, V);
     if (G.boss) drawEnemy(ctx, G.boss, G, V);
     drawProjs(ctx, G, V);
@@ -741,6 +790,19 @@
     }
   }
 
+
+  function drawHearts(ctx, G, V) {
+    for (const h of G.hearts) {
+      const [sx, sy0] = sxy(G, V, h.x, h.y), sy = sy0 + Math.sin(G.t * 3 + h.x) * 8;
+      if (sx < -60 || sx > V.VW + 60 || sy < -60 || sy > V.VH + 60) continue;
+      if (h.life < 5 && Math.floor(h.life * 6) % 2) continue;
+      glow(ctx, sx, sy, 70, '#ff5d7d', 0.55);
+      ctx.save(); ctx.translate(sx, sy); const k = 1 + Math.sin(G.t * 6) * 0.07; ctx.scale(k * 1.15, k * 1.15);
+      ctx.beginPath(); ctx.moveTo(0, 14); ctx.bezierCurveTo(-30, -4, -16, -28, 0, -12); ctx.bezierCurveTo(16, -28, 30, -4, 0, 14);
+      fs(ctx, lg(ctx, 0, -22, 0, 14, ['#ffb0c2', '#ff4d6d', '#c9184a']), 3.6);
+      ctx.beginPath(); ctx.ellipse(-9, -10, 5, 3, -0.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill(); ctx.restore();
+    }
+  }
 
   function drawFood(ctx, G, V) {
     const t = G.t;

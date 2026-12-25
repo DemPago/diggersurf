@@ -71,3 +71,4 @@ button{font-family:inherit}
 }
 
 #goalnote{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:24px;color:#ffe38a;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+#hearts .sh{color:#7fc4ff;margin-left:6px;font-size:26px}
