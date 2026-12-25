@@ -625,6 +625,7 @@
     drawItems(ctx, G, V);
     drawFood(ctx, G, V);
     drawHearts(ctx, G, V);
+    drawPellets(ctx, G, V);
     for (const e of G.enemies) if (!e.boss) drawEnemy(ctx, e, G, V);
     if (G.boss) drawEnemy(ctx, G.boss, G, V);
     drawProjs(ctx, G, V);
@@ -804,6 +805,24 @@
     }
   }
 
+  function drawPellets(ctx, G, V) {
+    const P = G.P;
+    for (const q of G.pellets) {
+      const [sx, sy] = sxy(G, V, q.x, q.y);
+      if (sx < -40 || sx > V.VW + 40 || sy < -40 || sy > V.VH + 40) continue;
+      if (q.pow) {
+        const k = 1 + Math.sin(G.t * 8 + q.ph) * 0.18;
+        glow(ctx, sx, sy, 62 * k, '#ffe38a', 0.75);
+        ctx.beginPath(); ctx.arc(sx, sy, 15 * k, 0, TAU); fs(ctx, lg(ctx, sx, sy - 15, sx, sy + 15, ['#fffbe0', '#ffd34f', '#e0901a']), 3);
+        ctx.beginPath(); ctx.arc(sx - 5, sy - 5, 4, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+      } else {
+        glow(ctx, sx, sy, 28, '#ffe38a', 0.6);
+        ctx.beginPath(); ctx.arc(sx, sy, 9, 0, TAU); ctx.fillStyle = '#fff2b8'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = OL; ctx.stroke();
+      }
+    }
+    if (P.power > 0) { const [px, py] = sxy(G, V, P.x, P.y); glow(ctx, px, py, 120 * P.scale + Math.sin(G.t * 14) * 10, '#ffd34f', 0.55); }
+  }
+
   function drawFood(ctx, G, V) {
     const t = G.t;
     for (const f of G.food) {
@@ -836,7 +855,18 @@
   function drawProjs(ctx, G, V) {
     for (const p of G.projs) {
       const [sx, sy] = sxy(G, V, p.x, p.y);
-      if (p.g) {                                   // arpione in volo
+      if (p.kind === 'bullet') {                    // colpo di fucile: traccia luminosa
+        const a = Math.atan2(p.vy, p.vx); glow(ctx, sx, sy, 36, '#ffd34f', 0.7);
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(6, 0); ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#fff3b0'; ctx.stroke(); ctx.restore(); continue;
+      }
+      if (p.kind === 'ball') {                      // palla di cannone con miccia
+        ctx.beginPath(); ctx.arc(sx, sy, p.r, 0, TAU); fs(ctx, lg(ctx, sx - p.r, sy - p.r, sx + p.r, sy + p.r, ['#6b6280', '#2b2438', '#14101e']), 3);
+        ctx.beginPath(); ctx.arc(sx - p.r * 0.35, sy - p.r * 0.35, p.r * 0.25, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+        glow(ctx, sx + p.r * 0.7, sy - p.r * 0.9, 20, '#ff9a3a', 0.9);
+        continue;
+      }
+      if (p.g) {                                   // freccia in volo
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(10, 0); ctx.lineWidth = 7; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 3.2; ctx.strokeStyle = '#e8d3a0'; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(-38, -7); ctx.moveTo(-30, 0); ctx.lineTo(-38, 7); ctx.lineWidth = 3; ctx.strokeStyle = G.world.boatPal.accent; ctx.stroke();

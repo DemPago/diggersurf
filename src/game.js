@@ -59,18 +59,65 @@
   function newGame(wi, state) {
     const w = DS.WORLDS[wi];
     G = {
-      wi, world: w, state, hearts: [], heartT: 8, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
+      wi, world: w, state, hearts: [], heartT: 8, pellets: [], pelT: 0, pelInit: false, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
       hitstop: 0, flash: 0, white: 0, shake: 0, enemies: [], food: [], projs: [], parts: [], texts: [], items: [],
       spawnT: 0.5, hazT: 3, boss: null, bossDone: false, autoT: 0, autoAct: 0, ambT: 0, endT: 0,
       cam: { x: 0, y: -40 },
-      P: { x: 0, y: 320, vx: 0, vy: 0, hp: 5, maxHp: 5, lvl: 1, shield: 0, en: 100, inv: 0, boostT: 0, dive: false, air: false, airT: 0, face: 1, ang: 0, sq: 0, r: 22, scale: 1, trail: [], trT: 0 },
+      P: { x: 0, y: 320, vx: 0, vy: 0, hp: 5, maxHp: 5, lvl: 1, shield: 0, power: 0, en: 100, inv: 0, boostT: 0, dive: false, air: false, airT: 0, face: 1, ang: 0, sq: 0, r: 22, scale: 1, trail: [], trT: 0 },
     };
     if (state !== 'menu') {
       for (let i = 0; i < 34; i++) spawnFood(true);
       spawnBoat(true); spawnBoat(true);
     }
   }
-  const dmgMult = () => 1 + 0.15 * (G.lvl - 1);
+  const TAU = Math.PI * 2;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const dmgMult = () => (1 + 0.15 * (G.lvl - 1)) * (G.P.power > 0 ? 2 : 1);
+  // difficoltà: cresce con i mondi e con i nemici già sconfitti
+  const diff = () => 1 + 0.15 * G.wi + 0.55 * Math.min(1, G.sunk / G.world.goal);
+
+  /* ------------------------------------------------------------ palline (stile Pac-Man) */
+  function spawnPellets() {
+    const P = G.P, dir = Math.random() < 0.7 ? (P.face || 1) : -(P.face || 1);
+    const x0 = P.x + dir * rnd(450, 1000), y0 = clamp(P.y + rnd(-320, 380), 220, 1850);
+    const kind = pick(['line', 'wave', 'column', 'jump', 'ring']);
+    const pts = [];
+    if (kind === 'line') for (let i = 0; i < 9; i++) pts.push([x0 + dir * i * 58, y0]);
+    else if (kind === 'wave') for (let i = 0; i < 12; i++) pts.push([x0 + dir * i * 52, y0 + Math.sin(i * 0.65) * 120]);
+    else if (kind === 'column') for (let i = 0; i < 9; i++) pts.push([x0, clamp(y0 - 240, 150, 1700) + i * 58]);
+    else if (kind === 'ring') for (let i = 0; i < 12; i++) pts.push([x0 + Math.cos(i / 12 * TAU) * 130, y0 + Math.sin(i / 12 * TAU) * 130]);
+    else for (let i = 0; i < 13; i++) { const t = i / 12; pts.push([x0 + dir * t * 700, 170 - 470 * Math.sin(Math.PI * t)]); }   // arco che esce dall'acqua
+    const pat = { left: pts.length, n: pts.length };
+    const hasPow = G.pellets.some((q) => q.pow);
+    const powI = !hasPow && Math.random() < 0.3 && kind !== 'jump' ? Math.floor(pts.length / 2) : -1;
+    pts.forEach((q, i) => G.pellets.push({ x: q[0], y: q[1], pow: i === powI, pat, ph: Math.random() * 6 }));
+  }
+  function updatePellets(dt) {
+    const P = G.P;
+    if (!G.pelInit) { G.pelInit = true; for (let i = 0; i < 4; i++) spawnPellets(); }
+    G.pelT -= dt;
+    if (G.pelT <= 0) { G.pelT = 1.4; if (G.pellets.length < 48) spawnPellets(); }
+    for (const q of G.pellets) {
+      if (Math.hypot(P.x - q.x, P.y - q.y) < P.r + (q.pow ? 30 : 16)) {
+        q.dead = true; G.score += q.pow ? 50 : 10; P.en = Math.min(100, P.en + 3);
+        part('spark', q.x, q.y, rnd(-1, 1) * 160, rnd(-1, 1) * 160, 0.3, 2.2);
+        if (q.pow) { P.power = 8; text(q.x, q.y - 40, 'SUPER GELO!', '#ffe38a', 44); part('ring', q.x, q.y, 0, 0, 0.7, 200, { front: true }); A.sfx('power'); gainXp(3); }
+        else { A.sfx('pellet'); gainXp(0.34); }
+        if (--q.pat.left === 0) { const b = q.pat.n * 12; G.score += b; text(q.x, q.y - 30, 'FILA! +' + b, '#9bffb0', 30); gainXp(2); A.sfx('eat'); }
+      }
+    }
+    G.pellets = G.pellets.filter((q) => !q.dead && Math.abs(q.x - P.x) < 2600);
+    if (P.power > 0) P.power -= dt;
+  }
+
+  /* ------------------------------------------------------------ suggerimenti iniziali */
+  function hintText() {
+    const t = G.t;
+    if (t < 7) return G.wi === 0 ? 'Frecce o WASD: nuota · mangia le palline gialle e i pesci' : 'Mangia le palline: la palla grande ti rende il SUPER GELO!';
+    if (t < 14) return 'SPAZIO = scatto: spingiti da sotto contro le barche';
+    if (t < 22) return 'Esci dall\'acqua con lo scatto, poi SPAZIO mentre scendi = DONK!';
+    return '';
+  }
 
   /* ------------------------------------------------------------ particelle e testi */
   function part(type, x, y, vx, vy, life, size, o) {
@@ -192,16 +239,40 @@
   }
   const phase = (e) => { const f = e.hp / e.maxHp; return f > 0.66 ? 1 : f > 0.33 ? 2 : 3; };
 
-  function arc(e, tx, ty, T, col, r) {
-    const vx = (tx - e.x) / T, vy = (ty - e.y - 0.5 * GRAV_ARC * T * T) / T;
-    G.projs.push({ x: e.x, y: e.y - e.size * 0.3, vx, vy, r: r || 11, life: 5, col: col || G.world.proj, g: GRAV_ARC });
+  function arc(e, tx, ty, T, col, r, kind, g) {
+    g = g || GRAV_ARC;
+    const vx = (tx - e.x) / T, vy = (ty - e.y - 0.5 * g * T * T) / T;
+    G.projs.push({ x: e.x, y: e.y - e.size * 0.3, vx, vy, r: r || 11, life: 5, col: col || G.world.proj, g, kind: kind || 'arrow' });
+  }
+  function bullet(e) {
+    const a = Math.atan2(e.ty - e.y, e.tx - e.x) + rnd(-0.05, 0.05), sp = 980;
+    G.projs.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y - e.size * 0.3 + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 8, life: 2, col: '#ffd34f', g: 0, kind: 'bullet' });
+    A.sfx('bang');
   }
   function fireAt(e, mode) {
-    const P = G.P, d = Math.hypot(e.tx - e.x, e.ty - e.y), T = clamp(d / 650, 0.65, 1.2);
-    if (mode === 'shoot') arc(e, e.tx, e.ty, T);
-    else if (mode === 'fan') { const n = e.boss ? 5 : 3; for (let i = 0; i < n; i++) arc(e, e.tx + (i - (n - 1) / 2) * 150, e.ty, T + (Math.abs(i - (n - 1) / 2)) * 0.04, null, e.boss ? 13 : 11); }
-    else if (mode === 'rain') { for (let i = 0; i < 8; i++) G.projs.push({ x: P.x + (i - 3.5) * 120 + rnd(-30, 30), y: -620 - rnd(0, 160), vx: 0, vy: 260, r: 13, life: 6, col: G.world.proj, g: GRAV_ARC }); }
-    A.sfx('shoot');
+    const P = G.P, d = Math.hypot(e.tx - e.x, e.ty - e.y), wp = e.boss ? 'cannon' : G.world.weapon;
+    if (mode === 'rain') { for (let i = 0; i < 8; i++) G.projs.push({ x: P.x + (i - 3.5) * 120 + rnd(-30, 30), y: -620 - rnd(0, 160), vx: 0, vy: 260, r: 17, life: 6, col: G.world.proj, g: GRAV_ARC, kind: 'ball' }); A.sfx('boom'); return; }
+    const fan = mode === 'fan';
+    if (wp === 'arrow') {                                   // frecce: veloci e tese
+      const T = clamp(d / 950, 0.4, 0.85), n = fan ? 3 : 1;
+      for (let i = 0; i < n; i++) arc(e, e.tx + (i - (n - 1) / 2) * 130, e.ty, T, '#e8d3a0', 10, 'arrow', 520);
+      A.sfx('shoot');
+    } else if (wp === 'rifle') {                            // fucile: raffica
+      e.burst = fan ? 6 : 3; e.burstT = 0;
+    } else {                                                // cannone: palla lenta che esplode
+      const T = clamp(d / 520, 0.9, 1.5), n = e.boss ? (fan ? 5 : 1) : (fan ? 2 : 1);
+      for (let i = 0; i < n; i++) arc(e, e.tx + (i - (n - 1) / 2) * (e.boss ? 150 : 200), e.ty, T + Math.abs(i - (n - 1) / 2) * 0.05, '#2b2438', e.boss ? 20 : 17, 'ball');
+      A.sfx('boom'); G.shake = Math.max(G.shake, 4);
+    }
+  }
+  function boom(x, y) {
+    const P = G.P;
+    splash(x, DS.surfY(x, G.t), 14, 1.1);
+    part('ring', x, y, 0, 0, 0.5, 180, { front: true });
+    for (let i = 0; i < 14; i++) part('spark', x, y, rnd(-1, 1) * 520, rnd(-1, 1) * 520, 0.45, 3);
+    for (let i = 0; i < 6; i++) part('smoke', x, y, rnd(-1, 1) * 120, -rnd(30, 120), 0.9, rnd(12, 22));
+    G.shake = Math.max(G.shake, 10); A.sfx('boom');
+    if (Math.hypot(P.x - x, P.y - y) < 130 + P.r) hurt(1, x, y);
   }
 
   function updateEnemy(e, dt) {
@@ -213,7 +284,8 @@
     const dx = P.x - e.x, d = Math.hypot(dx, P.y - e.y) || 1;
     e.hop *= Math.exp(-6 * dt);
     const place = () => { e.y = DS.surfY(e.x, G.t) - e.size * 0.2 + e.hop + Math.sin(e.t * 2.2) * 2; };
-    if (e.stun > 0) { e.stun -= dt; e.x += e.vx * dt; e.vx *= Math.exp(-4 * dt); place(); return; }
+    if (e.stun > 0) { e.stun -= dt; e.burst = 0; e.x += e.vx * dt; e.vx *= Math.exp(-4 * dt); place(); return; }
+    if (e.burst > 0) { e.burstT -= dt; if (e.burstT <= 0) { e.burstT = 0.12; e.burst--; e.tx += P.vx * 0.04; e.ty += P.vy * 0.04; bullet(e); } }
     if (Math.abs(e.vx) > 8) e.face = e.vx > 0 ? 1 : -1; else if (Math.abs(dx) > 30) e.face = dx > 0 ? 1 : -1;
     const sight = e.boss ? 1700 : 1000;
     switch (e.state) {
@@ -224,8 +296,8 @@
         e.vx = dirx * sp; e.x += e.vx * dt;
         if (Math.random() < dt * 0.16) e.dir = -e.dir;
         e.cool -= dt;
-        if (e.cool <= 0 && Math.abs(dx) < sight && e.cd <= 0 && P.y < 900) {
-          e.state = 'wind'; e.wt = e.boss ? [1.1, 0.95, 0.8][phase(e) - 1] : e.windDur; e.windDur = e.wt;
+        if (e.cool <= 0 && Math.abs(dx) < sight && e.cd <= 0 && P.y < 1100) {
+          e.state = 'wind'; e.windBase = e.windBase || e.windDur; e.wt = e.boss ? [1.1, 0.95, 0.8][phase(e) - 1] : e.windBase / Math.sqrt(diff()); e.windDur = e.wt;
           A.sfx(e.boss ? 'bosswarn' : 'warn');
           if (e.boss) { const p = phase(e); e.mode = p === 1 ? (e.next++ % 2 ? 'lunge' : 'shoot') : p === 2 ? ['fan', 'lunge', 'rain'][e.next++ % 3] : ['rain', 'fan', 'lunge'][e.next++ % 3]; }
           else e.mode = e.atk;
@@ -248,7 +320,7 @@
       }
       case 'recover': {
         e.rt -= dt; e.x += e.vx * dt; e.vx *= Math.exp(-5 * dt);
-        if (e.rt <= 0) { e.state = 'idle'; e.cool = e.boss ? [1.6, 1.2, 0.8][phase(e) - 1] : rnd(1.6, 3); }
+        if (e.rt <= 0) { e.state = 'idle'; e.cool = e.boss ? [1.6, 1.2, 0.8][phase(e) - 1] : rnd(1.3, 2.6) / diff(); }
         break;
       }
     }
@@ -264,7 +336,7 @@
   /* ------------------------------------------------------------ danno */
   function hurt(n, fx, fy) {
     const P = G.P;
-    if (P.inv > 0 || G.state !== 'play') return;
+    if (P.inv > 0 || G.state !== 'play' || P.power > 0) return;
     if (P.shield > 0) {                       // l'armatura assorbe il colpo
       P.shield--; P.inv = 1.0; G.shake = 8; G.hitstop = 0.05; G.combo = 0;
       for (let i = 0; i < 8; i++) part('spark', P.x, P.y, rnd(-1, 1) * 420, rnd(-1, 1) * 420, 0.35, 2.4);
@@ -281,7 +353,7 @@
 
   function ram(e, speedRaw) {
     const P = G.P;
-    const speed = speedRaw * (1 + 0.1 * (G.lvl - 1));       // l'elmo con spuntoni rende più forti gli urti
+    const speed = speedRaw * (1 + 0.1 * (G.lvl - 1)) * (G.P.power > 0 ? 1.6 : 1);       // l'elmo con spuntoni rende più forti gli urti
     if (e.armor > 0 && speed < e.armor) {
       // CLINK! troppo piano: rimbalzo
       const a = Math.atan2(P.y - e.y, P.x - e.x), sp = Math.max(260, speed * 0.55);
@@ -474,11 +546,12 @@
       // nuove barche e pericoli
       G.spawnT -= dt;
       const boats = G.enemies.filter((e) => e.surface).length;
-      if (G.spawnT <= 0) { G.spawnT = 2.2; if (boats < 3 && !(G.boss && boats >= 2)) spawnBoat(false); }
+      if (G.spawnT <= 0) { G.spawnT = 2.2 / diff(); if (boats < (diff() > 1.35 ? 4 : 3) && !(G.boss && boats >= 3)) spawnBoat(false); }
       G.hazT -= dt;
-      if (G.hazT <= 0) { G.hazT = 5; if (G.enemies.filter((e) => e.hazard).length < 2) spawnHazard(); }
+      if (G.hazT <= 0) { G.hazT = 5 / diff(); if (G.enemies.filter((e) => e.hazard).length < 2) spawnHazard(); }
       if (G.sunk >= w.goal && !G.boss && !G.bossDone) { if (w.boss) spawnBoss(); else dropGem(); }
       updateFood(dt);
+      updatePellets(dt);
       // cuori sospesi sopra l'acqua: si prendono saltando fuori
       G.heartT -= dt;
       if (G.heartT <= 0) { G.heartT = rnd(11, 17); if (G.hearts.length < 2) G.hearts.push({ x: P.x + rnd(-800, 800), y: -rnd(140, 280), life: 24 }); }
@@ -505,8 +578,11 @@
       }
       for (const p of G.projs) {
         p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-        if (Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r) { p.life = 0; hurt(1, p.x - p.vx, p.y - p.vy); }
-        else if (p.g && p.y > DS.surfY(p.x, G.t) + 70) { p.life = 0; splash(p.x, DS.surfY(p.x, G.t), 4, 0.5); }
+        const sf = DS.surfY(p.x, G.t), hit = Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r;
+        if (p.kind === 'ball') { if (hit || (p.vy > 0 && p.y > sf)) { p.life = 0; boom(p.x, Math.min(p.y, sf + 20)); } }
+        else if (hit) { p.life = 0; hurt(1, p.x - p.vx, p.y - p.vy); }
+        else if (p.kind === 'bullet') { if (p.y > sf + 300) p.life = 0; }
+        else if (p.g && p.y > sf + 70) { p.life = 0; splash(p.x, sf, 4, 0.5); }
       }
       G.projs = G.projs.filter((p) => p.life > 0);
       G.enemies = G.enemies.filter((e) => e.hp > 0 && Math.abs(e.x - P.x) < 2900);
@@ -577,7 +653,7 @@
   function hud() {
     if (G.state === 'menu') return;
     const P = G.P;
-    const key = [P.hp, P.shield, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, G.boss ? Math.round(G.boss.hp) : -1].join('|');
+    const key = [P.hp, P.shield, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, Math.ceil(P.power), Math.floor(G.t < 22 ? G.t : 99), G.boss ? Math.round(G.boss.hp) : -1].join('|');
     if (key === hudKey) return; hudKey = key;
     let h = ''; for (let i = 0; i < P.maxHp; i++) h += '<span class="' + (i < P.hp ? 'full' : 'empty') + '">♥</span>';
     for (let i = 0; i < P.shield; i++) h += '<span class="sh">⬢</span>';
@@ -593,7 +669,8 @@
     $('progress').firstElementChild.style.width = Math.min(100, (G.sunk / G.world.goal) * 100) + '%';
     $('plabel').textContent = 'Nemici ' + Math.min(G.sunk, G.world.goal) + '/' + G.world.goal + (G.world.boss ? ' · poi il Boss' : ' · poi la Gemma');
     $('progress').classList.toggle('hidden', G.state === 'menu' || !!G.boss || G.bossDone);
-    $('goalnote').textContent = G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Affonda la Nave Magmatica!' : '';
+    $('goalnote').textContent = P.power > 0 ? 'SUPER GELO! ' + Math.ceil(P.power) : G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Affonda la Nave Magmatica!' : '';
+    $('hint').textContent = G.state === 'play' ? hintText() : '';
     const bb = $('bossbar');
     if (G.boss) { bb.classList.remove('hidden'); $('bossname').textContent = G.boss.name; bb.querySelector('i').style.width = Math.max(0, (G.boss.hp / G.boss.maxHp) * 100) + '%'; }
     else bb.classList.add('hidden');

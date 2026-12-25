@@ -72,6 +72,12 @@
         case 'shoot':  tone('triangle', 700, 260, 0.14, 0.2); break;
         case 'kill':   tone('triangle', 420, 880, 0.14, 0.25); tone('sine', 880, 1320, 0.16, 0.2, 0.07); break;
         case 'gem':    [660, 880, 1100, 1320, 1760].forEach((f, i) => tone('sine', f, f * 1.01, 0.5, 0.28, i * 0.1)); break;
+        case 'eat':    tone('sine', 480, 900, 0.09, 0.22); break;
+        case 'pellet': tone('triangle', 700, 980, 0.05, 0.14); break;
+        case 'level':  [520, 660, 880].forEach((f, i) => tone('triangle', f, f * 1.02, 0.18, 0.25, i * 0.07)); break;
+        case 'power':  [330, 440, 660, 990].forEach((f, i) => tone('square', f, f * 1.03, 0.16, 0.16, i * 0.06)); break;
+        case 'boom':   tone('sine', 150, 30, 0.45, 0.8); noise(0.4, 0.5, 1400, 80); break;
+        case 'bang':   noise(0.12, 0.5, 3200, 400); tone('square', 260, 90, 0.1, 0.15); break;
         case 'over':   tone('sawtooth', 260, 50, 1.0, 0.45); break;
       }
     },

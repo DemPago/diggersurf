@@ -16,7 +16,7 @@
     {
       id: 'abisso', name: 'Abisso', form: 'fish',
       tagline: 'Mangia sott\'acqua, salta fuori e piomba sulle barche.',
-      title: 'Capitolo I: Abisso', sub: 'Cibo là sotto, cacciatori lassù. Mangia, sconfiggi nemici e cresci: 10 nemici e prendi la gemma.',
+      title: 'Capitolo I: Abisso', sub: 'Arcieri sulle barche: frecce! Mangia le palline, cresci e sconfiggi 10 nemici.',
       sky: ['#eaf4fc', '#c6e0f3', '#9ccbe9'], horizon: '#d8e9f5', sun: '#fff7da',
       med: ['#5fabd2', '#4189b6', '#25608e', '#0c3055'], foam: '#ffffff',
       tex: { cells: 24, edge: [235, 248, 255], edgeA: 0.55, cellA: 0.1, cellRGB: [255, 255, 255], size: 400 },
@@ -27,7 +27,8 @@
       underNear: { kind: 'rocks', col: '#08233f', n: 6, h: [90, 260], w: [140, 300] },
       particle: 'bubble', accent: '#ff7a6b', gem: '#4ff0e0',
       phys: { drag: 1.7, maxSpeed: 520, gravity: 1750, boost: 920 },
-      boatPal: { hull: '#9a6240', trim: '#f0dcae', accent: '#e8603a', deco: 'none', metal: '#8aa0b4' },
+      weapon: 'arrow',
+      boatPal: { hull: '#9a6240', trim: '#f0dcae', accent: '#e8603a', deco: 'none', metal: '#8aa0b4', weapon: 'bow' },
       boats: [
         { kind: 'skiff',  hp: 14, armor: 0,   size: 46, atk: 'shoot', speed: 60, w: 0.42 },
         { kind: 'barge',  hp: 38, armor: 560, size: 58, atk: 'fan',   speed: 40, w: 0.26 },
@@ -41,7 +42,7 @@
     {
       id: 'dune', name: 'Dune', form: 'mole',
       tagline: 'Scava nella sabbia, spicca il volo e piomba sulle slitte a vela.',
-      title: 'Capitolo II: Dune', sub: 'Larve là sotto, predoni lassù. Mangia, sconfiggi nemici e cresci: 12 nemici e prendi la gemma.',
+      title: 'Capitolo II: Dune', sub: 'Fucilieri sulle slitte: colpi veloci! Sconfiggi 12 nemici e prendi la gemma.',
       sky: ['#fde3ae', '#f8c882', '#ec9d63'], horizon: '#f5cf9a', sun: '#fff3c9',
       med: ['#ecbf72', '#d99e55', '#a76a3a', '#4d2c26'], foam: '#fff1cf',
       tex: { cells: 18, edge: [255, 240, 200], edgeA: 0.32, cellA: 0.1, cellRGB: [120, 60, 20], size: 420 },
@@ -52,7 +53,8 @@
       underNear: { kind: 'mounds', col: '#3b201f', n: 6, h: [80, 220], w: [260, 520] },
       particle: 'mote', accent: '#6fd3c0', gem: '#ffd34f',
       phys: { drag: 2.5, maxSpeed: 500, gravity: 1800, boost: 900 },
-      boatPal: { hull: '#b8763a', trim: '#f6e2b0', accent: '#4aa3a0', deco: 'sail', metal: '#a58a68' },
+      weapon: 'bullet',
+      boatPal: { hull: '#b8763a', trim: '#f6e2b0', accent: '#4aa3a0', deco: 'sail', metal: '#a58a68', weapon: 'rifle' },
       boats: [
         { kind: 'skiff',  hp: 16, armor: 0,   size: 46, atk: 'shoot', speed: 65, w: 0.42 },
         { kind: 'barge',  hp: 40, armor: 560, size: 58, atk: 'fan',   speed: 40, w: 0.26 },
@@ -66,7 +68,7 @@
     {
       id: 'vulcano', name: 'Vulcano', form: 'bird',
       tagline: 'Nuota nella lava, brucia l\'aria e piomba sulle zattere.',
-      title: 'Capitolo III: Vulcano', sub: 'Ultimo mondo. Sconfiggi 8 nemici e affronta la Nave Magmatica.',
+      title: 'Capitolo III: Vulcano', sub: 'Ultimo mondo: cannoni! Sconfiggi 8 nemici e affronta la Nave Magmatica.',
       sky: ['#2b1c33', '#6a2c3a', '#d4643b'], horizon: '#ea8a52', sun: '#ffd89a',
       med: ['#ffb040', '#f5651f', '#d23a16', '#7a170a'], foam: '#ffd884', heat: true, darkK: 0.3,
       tex: { cells: 20, edge: [255, 236, 150], edgeA: 0.85, cellA: 0.14, cellRGB: [90, 14, 4], size: 400 },
@@ -77,7 +79,8 @@
       underNear: { kind: 'spires', col: '#1d0605', n: 6, h: [100, 280], w: [120, 260] },
       particle: 'ember', accent: '#ffcf4a', gem: '#ff6b9a',
       phys: { drag: 2.0, maxSpeed: 520, gravity: 1750, boost: 940 },
-      boatPal: { hull: '#3a2c46', trim: '#ff9a3a', accent: '#ff5a2a', deco: 'torch', metal: '#5b4a70' },
+      weapon: 'cannon',
+      boatPal: { hull: '#3a2c46', trim: '#ff9a3a', accent: '#ff5a2a', deco: 'torch', metal: '#5b4a70', weapon: 'cannon' },
       boats: [
         { kind: 'skiff',  hp: 18, armor: 0,   size: 46, atk: 'shoot', speed: 70, w: 0.42 },
         { kind: 'barge',  hp: 42, armor: 600, size: 58, atk: 'fan',   speed: 40, w: 0.26 },
