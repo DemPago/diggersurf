@@ -163,18 +163,38 @@
     ctx.lineTo(sx + w / 2, fy + 60); ctx.closePath();
     ctx.fillStyle = gradV(ctx, fy - h, fy, shade(col, 0.12), col); ctx.fill();
   }
-  function spires(ctx, sx, fy, s, col, t) {
+  function spires(ctx, sx, fy, s, col, t, glowRGB) {
     const w = s.w, h = s.h;
     ctx.beginPath(); ctx.moveTo(sx - w / 2, fy + 60); ctx.lineTo(sx - w * 0.42, fy);
     ctx.lineTo(sx - w * 0.14, fy - h * 0.7); ctx.lineTo(sx + (s.v - 0.5) * w * 0.1, fy - h);
     ctx.lineTo(sx + w * 0.18, fy - h * 0.55); ctx.lineTo(sx + w * 0.42, fy); ctx.lineTo(sx + w / 2, fy + 60); ctx.closePath();
     ctx.fillStyle = gradV(ctx, fy - h, fy, shade(col, 0.1), col); ctx.fill();
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(255,120,40,' + (0.25 + 0.15 * Math.sin(t * 2 + s.v * 9)) + ')'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(' + (glowRGB || '255,120,40') + ',' + (0.25 + 0.15 * Math.sin(t * 2 + s.v * 9)) + ')'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(sx - w * 0.05, fy - h * 0.1); ctx.lineTo(sx + w * 0.02, fy - h * 0.45); ctx.lineTo(sx - w * 0.04, fy - h * 0.8); ctx.stroke();
     ctx.restore();
   }
 
+  function trees(ctx, sx, by, s, o) {            // chiome di alberi (pini) in fila
+    const w = s.w, h = s.h, n = 3 + Math.floor(s.v * 3);
+    for (let i = 0; i < n; i++) {
+      const x = sx + (i - (n - 1) / 2) * w * 0.34, hh = h * (0.65 + 0.35 * ((s.v * 7 + i * 0.37) % 1)), ww = w * 0.36;
+      ctx.beginPath(); ctx.moveTo(x - ww / 2, by + 40);
+      for (let k = 0; k < 4; k++) { const y0 = by - hh * (k / 4), y1 = by - hh * ((k + 1) / 4), half = ww * 0.5 * (1 - k * 0.2); ctx.lineTo(x - half, y0); ctx.lineTo(x - half * 0.55, y0); ctx.lineTo(x, y1 - hh * 0.04); ctx.lineTo(x + half * 0.55, y0); ctx.lineTo(x + half, y0); }
+      ctx.lineTo(x + ww / 2, by + 40); ctx.closePath();
+      ctx.fillStyle = gradV(ctx, by - hh, by, o.c1, o.c2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  }
+  function clouds(ctx, sx, by, s, o) {            // banchi di nuvole morbide
+    const w = s.w, h = s.h;
+    ctx.fillStyle = gradV(ctx, by - h, by + 10, o.c1, o.c2);
+    ctx.beginPath(); ctx.moveTo(sx - w / 2, by + 30);
+    ctx.bezierCurveTo(sx - w * 0.55, by - h * 0.3, sx - w * 0.3, by - h * 0.55, sx - w * 0.2, by - h * 0.4);
+    ctx.bezierCurveTo(sx - w * 0.15, by - h * 1.1, sx + w * 0.15, by - h * 1.05, sx + w * 0.2, by - h * 0.5);
+    ctx.bezierCurveTo(sx + w * 0.38, by - h * 0.7, sx + w * 0.58, by - h * 0.2, sx + w / 2, by + 30);
+    ctx.closePath(); ctx.fill();
+  }
   function layerAbove(ctx, list, o, f, by, cam, VW, t) {
     const k0 = Math.floor((cam.x * f - VW / 2 - 700) / PERIOD), k1 = Math.floor((cam.x * f + VW / 2 + 700) / PERIOD);
     for (let k = k0; k <= k1; k++) for (const s of list) {
@@ -182,6 +202,8 @@
       if (sx + s.w < -60 || sx - s.w > VW + 60) continue;
       if (o.kind === 'iceberg') iceberg(ctx, sx, by, s, o);
       else if (o.kind === 'dune') dune(ctx, sx, by, s, o);
+      else if (o.kind === 'trees') trees(ctx, sx, by, s, o);
+      else if (o.kind === 'clouds') clouds(ctx, sx, by, s, o);
       else volcano(ctx, sx, by, s, o, t);
     }
   }
@@ -193,7 +215,7 @@
       if (sx + s.w < -60 || sx - s.w > VW + 60) continue;
       if (o.kind === 'rocks') rocks(ctx, sx, fy, s, o.col);
       else if (o.kind === 'mounds') mounds(ctx, sx, fy, s, o.col);
-      else spires(ctx, sx, fy, s, o.col, t);
+      else spires(ctx, sx, fy, s, o.col, t, o.glow);
     }
     ctx.globalAlpha = 1;
   }
@@ -665,6 +687,7 @@
     drawHearts(ctx, G, V);
     drawPellets(ctx, G, V);
     drawMines(ctx, G, V);
+    drawWind(ctx, G, V);
     for (const e of G.enemies) if (!e.boss) drawEnemy(ctx, e, G, V);
     if (G.boss) drawEnemy(ctx, G.boss, G, V);
     drawProjs(ctx, G, V);
@@ -846,6 +869,18 @@
     }
   }
 
+  function drawWind(ctx, G, V) {
+    const wv = DS.windAt(G.world, G.t);
+    if (!G.world.wind || G.state === 'menu') return;
+    const a = Math.min(1, Math.abs(wv) / 200);
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,' + (0.18 + 0.25 * a) + ')'; ctx.lineWidth = 2.4;
+    for (let i = 0; i < 16; i++) {
+      const sp = 260 + (i % 5) * 70, len = 30 + Math.abs(wv) * 0.22 + (i % 3) * 14;
+      const x = (((i * 211 + G.t * wv * 1.6 * (1 + (i % 4) * 0.2)) % (V.VW + 300)) + V.VW + 300) % (V.VW + 300) - 150, y = 60 + ((i * 97) % 520);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sign(wv) * len, y + Math.sin(G.t + i) * 3); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawPellets(ctx, G, V) {
     const P = G.P;
     for (const q of G.pellets) {

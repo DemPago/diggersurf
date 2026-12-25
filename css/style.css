@@ -80,3 +80,7 @@ button{font-family:inherit}
 #intro p{max-width:760px;font-size:28px;line-height:1.4;margin:0 auto 34px;color:#eef3ff}
 #intro small{opacity:.75;font-size:16px}
 #story{margin-top:18px}
+#wind{position:absolute;left:50%;top:128px;transform:translateX(-50%);font-size:20px;color:#e8f6ff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;letter-spacing:2px;white-space:nowrap}
+#wind:empty{display:none}
+.w{width:176px}
+.w.fox{background:linear-gradient(160deg,#c8786a,#5a2a5a)}

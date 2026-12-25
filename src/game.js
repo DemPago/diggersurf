@@ -229,7 +229,7 @@
     e.pal = G.world.boatPal; e.name = b.name; G.boss = e;
     A.sfx('bosswarn'); G.shake = 16;
     text(P.x, P.y - 120, b.name + '!', '#ff7a6b', 52);
-    banner('⚠ ' + b.name, 'Scatto e tuffo DONK! per rompere lo scafo corazzato');
+    banner('⚠ ' + b.name, 'Scatto e tuffo DONK! per rompere lo scafo corazzato · poi la Gemma');
   }
   function dropGem() {
     const P = G.P;
@@ -446,8 +446,8 @@
     persist();
     const next = DS.WORLDS[G.wi + 1];
     setTimeout(() => {
-      $('endtitle').textContent = 'Mondo completato!';
-      $('endtext').innerHTML = 'Gemma Magica conquistata · punteggio <b>' + G.score + '</b>' + (next ? '<br>Si apre il mondo: <b>' + next.name + '</b>' : '<br>Hai finito tutti i mondi disponibili. Altri quattro arriveranno!');
+      $('endtitle').textContent = next ? 'Mondo completato!' : 'Il mondo rinasce!';
+      $('endtext').innerHTML = (next ? 'Gemma Magica conquistata' : 'Hai riunito le 7 Gemme Magiche: Gelo ha ripristinato il suo mondo e la sua gente') + ' · punteggio <b>' + G.score + '</b>' + (next ? '<br>Si apre il mondo: <b>' + next.name + '</b>' : '');
       const wi = G.wi;
       endAction = () => startGame(next ? wi + 1 : wi);
       $('again').textContent = next ? 'Prossimo mondo' : 'Rigioca';
@@ -508,6 +508,7 @@
 
   /* ------------------------------------------------------------ aggiornamento */
   function update(dt) {
+    if (G.mode === 'fox') { DS.Fox.update(G, dt, keys, foxApi); return; }
     if (G.hitstop > 0) { G.hitstop -= dt; return; }
     const P = G.P, w = G.world, ph = w.phys, cam = G.cam;
     G.t += dt;
@@ -550,6 +551,7 @@
         if (tg) P.vx += clamp(tg.x - P.x, -300, 300) * 1.3 * dt;
         P.vx *= Math.exp(-0.35 * dt);
       }
+      if (w.wind) P.vx += DS.windAt(w, G.t) * dt * (P.air ? 0.5 : 0.3);
       P.x += P.vx * dt; P.y += P.vy * dt;
       if (P.y > FLOOR - 28) { P.y = FLOOR - 28; P.vy = -Math.abs(P.vy) * 0.3; }
       if (Math.abs(P.vx) > 30) P.face = P.vx > 0 ? 1 : -1;
@@ -606,6 +608,7 @@
         }
       }
       for (const p of G.projs) {
+        if (w.wind && p.kind !== 'bullet') p.vx += DS.windAt(w, G.t) * 0.4 * dt;
         p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
         const sf = DS.surfY(p.x, G.t), hit = Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r;
         if (p.kind === 'ball' || p.kind === 'bomb') { if (hit || (p.vy > 0 && p.y > sf)) { p.life = 0; boom(p.x, Math.min(p.y, sf + 20), p.kind === 'bomb'); } }
@@ -678,9 +681,13 @@
     const el = $('banner'); el.innerHTML = '<b>' + a + '</b><small>' + b + '</small>';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
-  let hudKey = '';
+  let hudKey = '', windTxt = '';
   function hud() {
     if (G.state === 'menu') return;
+    if (G.mode === 'fox') { DS.Fox.hud(G, $); return; }
+    ['energy', 'xp', 'combo'].forEach((id) => { $(id).style.display = ''; });
+    const wt = G.world.wind ? (() => { const v = DS.windAt(G.world, G.t), n = Math.min(4, Math.round(Math.abs(v) / 90)); return n ? 'VENTO ' + (v > 0 ? '→'.repeat(n) : '←'.repeat(n)) : 'VENTO calmo'; })() : '';
+    if (wt !== windTxt) { windTxt = wt; $('wind').textContent = wt; }
     const P = G.P;
     const key = [P.hp, P.shield, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, Math.ceil(P.power), Math.floor(G.t < 22 ? G.t : 99), G.boss ? Math.round(G.boss.hp) : -1].join('|');
     if (key === hudKey) return; hudKey = key;
@@ -699,7 +706,7 @@
     $('progress').firstElementChild.style.width = Math.min(100, (G.sunk / G.world.goal) * 100) + '%';
     $('plabel').textContent = 'Nemici ' + Math.min(G.sunk, G.world.goal) + '/' + G.world.goal + (G.world.boss ? ' · poi il Boss' : ' · poi la Gemma');
     $('progress').classList.toggle('hidden', G.state === 'menu' || !!G.boss || G.bossDone);
-    $('goalnote').textContent = P.power > 0 ? 'SUPER GELO! ' + Math.ceil(P.power) : G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Affonda la Nave Magmatica!' : '';
+    $('goalnote').textContent = P.power > 0 ? 'SUPER GELO! ' + Math.ceil(P.power) : G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Sconfiggi la ' + G.boss.name + '!' : '';
     $('hint').textContent = G.state === 'play' ? hintText() : '';
     const bb = $('bossbar');
     if (G.boss) { bb.classList.remove('hidden'); $('bossname').textContent = G.boss.name; bb.querySelector('i').style.width = Math.max(0, (G.boss.hp / G.boss.maxHp) * 100) + '%'; }
@@ -713,9 +720,17 @@
       const b = document.createElement('button');
       b.className = 'w'; b.disabled = !unlocked;
       b.style.background = 'linear-gradient(160deg,' + w.sky[1] + ' -20%,' + w.med[1] + ' 70%,' + w.med[3] + ')';
-      b.innerHTML = '<b>' + w.name + '</b><small>' + (unlocked ? w.tagline : 'Sconfiggi il boss del mondo precedente per sbloccarlo.') + '</small>' +
+      b.innerHTML = '<b>' + w.name + '</b><small>' + (unlocked ? w.tagline : 'Prendi la gemma del mondo precedente per sbloccarlo.') + '</small>' +
         '<em>' + (save.gems.includes(w.id) ? '◆ Gemma · ' : '') + (save.best[w.id] ? 'Record ' + save.best[w.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
       b.addEventListener('click', () => { A.unlock(); startGame(i); });
+      box.appendChild(b);
+    });
+    DS.FOXES.forEach((f, i) => {
+      const unlocked = Q.get('unlock') === '1' || save.gems.includes(f.after);
+      const b = document.createElement('button');
+      b.className = 'w fox'; b.disabled = !unlocked;
+      b.innerHTML = '<b>🦊 ' + f.name + '</b><small>' + (unlocked ? f.tagline : 'Si sblocca con la gemma del mondo ' + DS.WORLDS.find((w) => w.id === f.after).name + '.') + '</small><em>' + (save.fox && save.fox[f.id] ? 'Record ' + save.fox[f.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
+      b.addEventListener('click', () => { A.unlock(); startFox(i); });
       box.appendChild(b);
     });
   }
@@ -724,12 +739,13 @@
     A.stopDrone(); buildMenu();
     $('menu').classList.remove('hidden'); $('end').classList.add('hidden'); $('hud').classList.add('hidden');
   }
-  const DRONE = [[55, 0], [65, 0.5], [49, 1]];
+  const DRONE = [[55, 0], [65, 0.5], [49, 1], [58, 0.3], [62, 0.8], [70, 0.2], [46, 1]];
   /* ------------------------------------------------------------ storia */
   const STORY = [
     ['Gelo', 'Gelo è l\'ultimo della sua razza aliena. Il suo mondo si è spezzato in sette frammenti, e nessuno è rimasto a ricostruirlo.'],
     ['Le sette Gemme Magiche', 'Ogni mondo custodisce una Gemma Magica. Con tutte e sette, Gelo potrà ripristinare il suo pianeta e la sua gente.'],
-    ['Cambia forma', 'Per sopravvivere Gelo cambia forma in ogni mondo: pesce, talpa, drago… Mangia, cresci, indossa elmo e armatura.'],
+    ['Cambia forma', 'Per sopravvivere Gelo cambia forma in ogni mondo: pesce, talpa, drago, uccello… Mangia, cresci, indossa elmo e armatura.'],
+    ['Quadri speciali', 'Per entrare nelle basi dei soldati Gelo si traveste da volpe. Sono quadri extra: niente gemme, solo corsa, salti e pestate in testa.'],
     ['Attento agli uomini', 'Cacciatori e soldati hanno fiutato le gemme. Più sei forte, più cercheranno di farti tornare indietro.']];
   let storyI = 0, storyOpen = false;
   function showStory(i) {
@@ -750,6 +766,27 @@
     if (e.code === 'Escape') { storyI = STORY.length; storyNext(); } else if (e.code === 'Space' || e.code === 'Enter') storyNext();
   }, true);
 
+  /* ------------------------------------------------------------ quadri speciali: la volpe */
+  function startFox(i) {
+    const def = DS.FOXES[i];
+    G = { mode: 'fox', state: 'play', world: def, fi: i, t: 0, score: 0, fox: DS.Fox.init(def, { god: GOD, auto: AUTO }) };
+    hudKey = '';
+    $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
+    A.drone(52, 0.6); banner(def.name, 'Salta sulla testa dei soldati e arriva alla bandiera!');
+    const sim = Number(Q.get('sim')) || 0; for (let k = 0; k < sim * 60 && G.fox.state === 'play'; k++) DS.Fox.update(G, 1 / 60, keys, foxApi);
+  }
+  const foxApi = { get VW() { return VW; }, end(won, F) {
+    A.stopDrone(); const def = G.world, k = def.id;
+    const best = G.score > ((save.fox && save.fox[k]) || 0);
+    if (best) { save.fox = save.fox || {}; save.fox[k] = G.score; persist(); }
+    setTimeout(() => {
+      $('endtitle').textContent = won ? 'Bandiera raggiunta!' : 'Preso dai soldati!';
+      $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (best ? ' · <b>nuovo record!</b>' : '') + '<br>Soldati pestati: ' + F.kills + ' · HP rimasti: ' + Math.max(0, F.hp);
+      const i = G.fi; endAction = () => startFox(i); $('again').textContent = won ? 'Rigioca' : 'Riprova';
+      $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
+    }, won ? 1400 : 900);
+  } };
+
   function startGame(wi) {
     newGame(wi, 'play'); hudKey = '';
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -769,7 +806,7 @@
     const dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts;
     update(dt);
     ctx.setTransform(S, 0, 0, S, 0, 0);
-    DS.Render.draw(ctx, G, { VW, VH });
+    if (G.mode === 'fox') DS.Fox.draw(ctx, G, { VW, VH }); else DS.Render.draw(ctx, G, { VW, VH });
     hud();
     requestAnimationFrame(frame);
   }
@@ -777,7 +814,8 @@
   /* ------------------------------------------------------------ avvio */
   DS.Assets.ready.then(() => {
     showMenu();
-    if (!save.intro && Q.get('world') === null) showStory(0);
+    if (!save.intro && Q.get('world') === null && Q.get('fox') === null) showStory(0);
+    if (Q.get('fox') !== null) startFox(Number(Q.get('fox')));
     const qw = Q.get('world');
     if (qw !== null) {
       startGame(Number(qw));
