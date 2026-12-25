@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DiggerSurf</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hearts"></div>
+  <div id="score">0</div>
+  <div id="energy"><i></i></div>
+  <div id="combo"></div>
+  <div id="bossbar" class="hidden"><span id="bossname"></span><div><i></i></div></div>
+  <div id="progress"><i></i><span>Boss</span></div>
+</div>
+
+<div id="banner"></div>
+
+<div id="menu" class="overlay">
+  <h1>Digger<span>Surf</span></h1>
+  <p class="tag">Nuota, scava, vola e tuffati. Spacca i nemici con il DONK!</p>
+  <div id="worlds"></div>
+  <p class="help">Muovi il mouse (o trascina) per guidare Gelo · <b>Click / Spazio</b>: scatto · In aria, mentre scendi: <b>tuffo DONK!</b><br>Tastiera: WASD o frecce · <b>M</b> audio</p>
+</div>
+
+<div id="end" class="overlay hidden">
+  <h2 id="endtitle"></h2>
+  <p id="endtext"></p>
+  <div class="row">
+    <button id="again">Riprova</button>
+    <button id="tomenu" class="ghost">Menu</button>
+  </div>
+</div>
+
+<button id="mute" title="Audio (M)">♪</button>
+
+<script src="src/worlds.js"></script>
+<script src="src/assets.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

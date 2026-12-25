@@ -1,0 +1,82 @@
+/* DiggerSurf — caricatore degli sprite e texture procedurali.
+   Se un file in assets/ manca, il gioco disegna la versione procedurale su Canvas. */
+(function () {
+  const DS = (window.DS = window.DS || {});
+
+  const FILES = [
+    'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
+    'enemies/abisso_medusa', 'enemies/abisso_ricci', 'enemies/abisso_cannone',
+    'enemies/dune_scorpione', 'enemies/dune_scarabeo', 'enemies/dune_cactus',
+    'enemies/vulcano_salamandra', 'enemies/vulcano_golem', 'enemies/vulcano_pipistrello',
+    'bosses/boss_abisso', 'bosses/boss_dune', 'bosses/boss_vulcano',
+    'items/gemma',
+  ];
+
+  const images = {};
+
+  function loadOne(name) {
+    return new Promise((res) => {
+      const img = new Image();
+      const done = () => res();
+      img.onload = () => { images[name.split('/').pop()] = img; done(); };
+      img.onerror = done; // manca: va bene, si usa il disegno procedurale
+      img.src = 'assets/' + name + '.png';
+    });
+  }
+
+  // Poche millisecondi: non blocca l'avvio se la cartella è vuota o si apre da file://
+  DS.Assets = {
+    ready: Promise.race([
+      Promise.all(FILES.map(loadOne)),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]),
+    get: (n) => images[n] || null,
+  };
+
+  /* Piccolo generatore pseudo-casuale con seme (per forme ripetibili). */
+  DS.rng = function (seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /* Texture "a facce" (cellule di Voronoi che si ripetono senza giunture):
+     serve per le crepe del ghiaccio, la sabbia increspata e le fessure di lava. */
+  DS.makeFacets = function (o, seed) {
+    const S = o.size;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const x = c.getContext('2d');
+    const img = x.createImageData(S, S);
+    const r = DS.rng(seed);
+    const pts = [], tone = [];
+    for (let i = 0; i < o.cells; i++) { pts.push([r() * S, r() * S]); tone.push(r()); }
+    const edgeW = S * 0.016;
+    const half = S / 2;
+    for (let py = 0; py < S; py++) {
+      for (let px = 0; px < S; px++) {
+        let d1 = 1e9, d2 = 1e9, k = 0;
+        for (let i = 0; i < pts.length; i++) {
+          let dx = Math.abs(px - pts[i][0]); if (dx > half) dx = S - dx;
+          let dy = Math.abs(py - pts[i][1]); if (dy > half) dy = S - dy;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < d1) { d2 = d1; d1 = d; k = i; } else if (d < d2) d2 = d;
+        }
+        const e = Math.max(0, 1 - (d2 - d1) / edgeW);
+        const ea = e * e * o.edgeA;
+        const ca = tone[k] * o.cellA * (1 - e);
+        const a = ea + ca * (1 - ea);
+        const col = ea > ca ? o.edge : o.cellRGB;
+        const i4 = (py * S + px) * 4;
+        img.data[i4] = col[0]; img.data[i4 + 1] = col[1]; img.data[i4 + 2] = col[2];
+        img.data[i4 + 3] = Math.min(255, a * 255);
+      }
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  };
+})();
