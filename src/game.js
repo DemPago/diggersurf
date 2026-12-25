@@ -191,6 +191,7 @@
     text(P.x, P.y - 80 * P.scale, 'LIVELLO ' + lv + '!', '#ffe38a', 46);
     text(P.x, P.y - 40 * P.scale, GEAR_MSG[lv] || '', '#cfe8ff', 26);
     part('ring', P.x, P.y, 0, 0, 0.8, 240, { front: true });
+    if (lv === 5) text(P.x, P.y - 5, 'Attento: ora hanno le bombe!', '#d9a6ff', 26);
     G.white = 0.14; A.sfx('level');
   }
 
@@ -252,6 +253,9 @@
   function fireAt(e, mode) {
     const P = G.P, d = Math.hypot(e.tx - e.x, e.ty - e.y), wp = e.boss ? 'cannon' : G.world.weapon;
     if (mode === 'rain') { for (let i = 0; i < 8; i++) G.projs.push({ x: P.x + (i - 3.5) * 120 + rnd(-30, 30), y: -620 - rnd(0, 160), vx: 0, vy: 260, r: 17, life: 6, col: G.world.proj, g: GRAV_ARC, kind: 'ball' }); A.sfx('boom'); return; }
+    if (!e.boss && G.lvl >= 5 && Math.random() < 0.4) {       // livello 5: tirano fuori le bombe
+      arc(e, e.tx, e.ty, clamp(d / 520, 0.9, 1.4), '#b05cff', 16, 'bomb'); A.sfx('warn'); return;
+    }
     const fan = mode === 'fan';
     if (wp === 'arrow') {                                   // frecce: veloci e tese
       const T = clamp(d / 950, 0.4, 0.85), n = fan ? 3 : 1;
@@ -265,14 +269,26 @@
       A.sfx('boom'); G.shake = Math.max(G.shake, 4);
     }
   }
-  function boom(x, y) {
+  // la bomba viola ti fa tornare indietro di un livello: perdi equipaggiamento e dimensioni
+  function devolve(fx, fy) {
+    const P = G.P;
+    if (P.inv > 0 || G.state !== 'play' || P.power > 0) return;
+    if (G.lvl <= 1) return hurt(1, fx, fy);
+    G.lvl--; P.lvl = G.lvl; G.xp = DS.LEVELS[G.lvl - 1]; P.shield = Math.min(P.shield, Math.max(0, G.lvl - 2));
+    P.inv = 1.6; G.flash = 0.4; G.shake = 18; G.hitstop = 0.08; G.combo = 0;
+    text(P.x, P.y - 90 * P.scale, 'DEVOLUZIONE!', '#d9a6ff', 52); text(P.x, P.y - 50 * P.scale, 'Livello ' + G.lvl, '#fff', 28);
+    part('ring', P.x, P.y, 0, 0, 0.8, 260, { front: true });
+    for (let i = 0; i < 16; i++) part('spark', P.x, P.y, rnd(-1, 1) * 500, rnd(-1, 1) * 500, 0.5, 3);
+    A.sfx('hurt');
+  }
+  function boom(x, y, bomb) {
     const P = G.P;
     splash(x, DS.surfY(x, G.t), 14, 1.1);
     part('ring', x, y, 0, 0, 0.5, 180, { front: true });
     for (let i = 0; i < 14; i++) part('spark', x, y, rnd(-1, 1) * 520, rnd(-1, 1) * 520, 0.45, 3);
     for (let i = 0; i < 6; i++) part('smoke', x, y, rnd(-1, 1) * 120, -rnd(30, 120), 0.9, rnd(12, 22));
     G.shake = Math.max(G.shake, 10); A.sfx('boom');
-    if (Math.hypot(P.x - x, P.y - y) < 130 + P.r) hurt(1, x, y);
+    if (Math.hypot(P.x - x, P.y - y) < (bomb ? 160 : 130) + P.r) { if (bomb) devolve(x, y); else hurt(1, x, y); }
   }
 
   function updateEnemy(e, dt) {
@@ -579,7 +595,7 @@
       for (const p of G.projs) {
         p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
         const sf = DS.surfY(p.x, G.t), hit = Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r;
-        if (p.kind === 'ball') { if (hit || (p.vy > 0 && p.y > sf)) { p.life = 0; boom(p.x, Math.min(p.y, sf + 20)); } }
+        if (p.kind === 'ball' || p.kind === 'bomb') { if (hit || (p.vy > 0 && p.y > sf)) { p.life = 0; boom(p.x, Math.min(p.y, sf + 20), p.kind === 'bomb'); } }
         else if (hit) { p.life = 0; hurt(1, p.x - p.vx, p.y - p.vy); }
         else if (p.kind === 'bullet') { if (p.y > sf + 300) p.life = 0; }
         else if (p.g && p.y > sf + 70) { p.life = 0; splash(p.x, sf, 4, 0.5); }
@@ -657,6 +673,7 @@
     if (key === hudKey) return; hudKey = key;
     let h = ''; for (let i = 0; i < P.maxHp; i++) h += '<span class="' + (i < P.hp ? 'full' : 'empty') + '">♥</span>';
     for (let i = 0; i < P.shield; i++) h += '<span class="sh">⬢</span>';
+    h += '<em class="hpn">HP ' + P.hp + '/' + P.maxHp + '</em>';
     $('hearts').innerHTML = h;
     $('score').textContent = G.score;
     $('energy').firstElementChild.style.width = P.en + '%';
@@ -695,6 +712,31 @@
     $('menu').classList.remove('hidden'); $('end').classList.add('hidden'); $('hud').classList.add('hidden');
   }
   const DRONE = [[55, 0], [65, 0.5], [49, 1]];
+  /* ------------------------------------------------------------ storia */
+  const STORY = [
+    ['Gelo', 'Gelo è l\'ultimo della sua razza aliena. Il suo mondo si è spezzato in sette frammenti, e nessuno è rimasto a ricostruirlo.'],
+    ['Le sette Gemme Magiche', 'Ogni mondo custodisce una Gemma Magica. Con tutte e sette, Gelo potrà ripristinare il suo pianeta e la sua gente.'],
+    ['Cambia forma', 'Per sopravvivere Gelo cambia forma in ogni mondo: pesce, talpa, drago… Mangia, cresci, indossa elmo e armatura.'],
+    ['Attento agli uomini', 'Cacciatori e soldati hanno fiutato le gemme. Più sei forte, più cercheranno di farti tornare indietro.']];
+  let storyI = 0, storyOpen = false;
+  function showStory(i) {
+    storyOpen = true; storyI = i; const el = $('intro'); el.classList.remove('hidden');
+    $('introh').textContent = STORY[i][0]; $('introp').textContent = STORY[i][1];
+    $('intron').textContent = (i + 1) + ' / ' + STORY.length + ' · Spazio o clic per continuare · Esc per saltare';
+  }
+  function storyNext() {
+    if (!storyOpen) return;
+    if (storyI + 1 < STORY.length) return showStory(storyI + 1);
+    storyOpen = false; $('intro').classList.add('hidden'); save.intro = true; persist();
+  }
+  $('intro').addEventListener('click', storyNext);
+  $('story').addEventListener('click', () => showStory(0));
+  window.addEventListener('keydown', (e) => {
+    if (!storyOpen) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.code === 'Escape') { storyI = STORY.length; storyNext(); } else if (e.code === 'Space' || e.code === 'Enter') storyNext();
+  }, true);
+
   function startGame(wi) {
     newGame(wi, 'play'); hudKey = '';
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -721,6 +763,7 @@
   /* ------------------------------------------------------------ avvio */
   DS.Assets.ready.then(() => {
     showMenu();
+    if (!save.intro && Q.get('world') === null) showStory(0);
     const qw = Q.get('world');
     if (qw !== null) {
       startGame(Number(qw));

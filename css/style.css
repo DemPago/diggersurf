@@ -74,3 +74,9 @@ button{font-family:inherit}
 #hearts .sh{color:#7fc4ff;margin-left:6px;font-size:26px}
 #hint{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:22px;color:#fff;background:rgba(20,21,48,.62);padding:10px 22px;border-radius:30px;white-space:nowrap;pointer-events:none}
 #hint:empty{display:none}
+#hearts .hpn{font-style:normal;font-size:18px;margin-left:10px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;vertical-align:middle}
+#intro{z-index:30;background:radial-gradient(ellipse at 50% 40%,#2a2f6a,#0e1030);text-align:center;cursor:pointer}
+#intro h2{font-size:56px;margin:0 0 18px;color:#ffe38a}
+#intro p{max-width:760px;font-size:28px;line-height:1.4;margin:0 auto 34px;color:#eef3ff}
+#intro small{opacity:.75;font-size:16px}
+#story{margin-top:18px}

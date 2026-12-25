@@ -66,7 +66,7 @@
       proj: '#ffe39a',
     },
     {
-      id: 'vulcano', name: 'Vulcano', form: 'bird',
+      id: 'vulcano', name: 'Vulcano', form: 'dragon',
       tagline: 'Nuota nella lava, brucia l\'aria e piomba sulle zattere.',
       title: 'Capitolo III: Vulcano', sub: 'Ultimo mondo: cannoni! Sconfiggi 8 nemici e affronta la Nave Magmatica.',
       sky: ['#2b1c33', '#6a2c3a', '#d4643b'], horizon: '#ea8a52', sun: '#ffd89a',
