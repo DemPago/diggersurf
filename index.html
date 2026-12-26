@@ -28,11 +28,22 @@
   <h1>Digger<span>Surf</span></h1>
   <p class="tag">Mangia per crescere, salta fuori dall'acqua e piomba sulle barche con il DONK!</p>
   <div id="worlds"></div>
-  <button id="story" class="ghost">Storia di Gelo e delle 7 Gemme</button>
+  <button id="custbtn" class="ghost">Personalizza Gelo</button> <button id="story" class="ghost">Storia di Gelo e delle 7 Gemme</button>
   <p class="help"><b>Frecce</b> o <b>WASD</b>: nuota, scava, vola · <b>Spazio</b>: scatto · In aria, mentre scendi, <b>Spazio</b> = tuffo DONK!<br>Si gioca solo con la tastiera · <b>M</b> audio</p>
 </div>
 
 <div id="intro" class="overlay hidden"><h2 id="introh"></h2><p id="introp"></p><small id="intron"></small></div>
+
+<div id="custom" class="overlay hidden">
+  <h2>Personalizza Gelo</h2>
+  <canvas id="prev" width="620" height="300"></canvas>
+  <div class="crow"><span>Forma</span><div id="pform"></div><div id="plvl"></div></div>
+  <div class="crow"><span>Corpo</span><div id="swb" class="sws"></div></div>
+  <div class="crow"><span>Accenti</span><div id="swa" class="sws"></div></div>
+  <div class="crow"><span>Occhi</span><div id="swe" class="sws"></div></div>
+  <div class="crow"><span>Genere</span><div id="gend"></div></div>
+  <button id="cdone">Fatto, si gioca</button>
+</div>
 
 <div id="end" class="overlay hidden">
   <h2 id="endtitle"></h2>

@@ -20,9 +20,10 @@
   const SAVE_KEY = 'diggersurf-v1';
   function loadSave() {
     try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.best && s.gems) return s; } catch (e) {}
-    return { best: {}, gems: [] };
+    return { best: {}, gems: [], look: null, run: null };
   }
   let save = loadSave();
+  DS.Render.setLook(save.look);
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   /* ------------------------------------------------------------ schermo */
@@ -198,34 +199,36 @@
   /* ------------------------------------------------------------ nemici: barche e pericoli */
   function makeEnemy(def, x, y, o) {
     o = o || {};
-    const hp = def.hp, boss = !!o.boss;
+    const k = o.k || 1, hp = Math.round(def.hp * (1 + (k - 1) * 0.7)), boss = !!o.boss, size = def.size * k;
     return {
       id: nextId++, def, kind: def.kind, boss, surface: !!o.surface, hazard: !!o.hazard, x, y, vx: 0, vy: 0, hop: 0,
-      hp, maxHp: hp, lag: hp, lagT: 0, armor: def.armor, size: def.size,
-      r: def.size * (boss ? 0.85 : o.surface ? 0.72 : 0.6), atk: def.atk || 'none', speed: def.speed,
+      hp, maxHp: hp, lag: hp, lagT: 0, armor: def.armor, size,
+      r: size * (boss ? 0.85 : o.surface ? 0.72 : 0.6), atk: def.atk || 'none', speed: def.speed,
       state: 'idle', t: Math.random() * 6, dir: Math.random() < 0.5 ? -1 : 1, face: 1, cool: rnd(0.8, 2), wt: 0, windDur: boss ? 1.1 : 0.85,
       aim: 0, tx: 0, ty: 0, at: 0, rt: 0, hitT: 0, cd: 0, stun: 0, smokeT: 0, next: 0, mode: 'shoot', baseY: y,
     };
   }
+  // Più Gelo cresce, più i nemici diventano grandi (e un po' più duri), così non sembrano mai minuscoli.
+  const kScale = () => Math.min(1.9, 1 + (G.P.scale - 1) * 0.6);
   function spawnBoat(initial) {
     const w = G.world, P = G.P;
     let r = Math.random(), def = w.boats[0];
     for (const d of w.boats) { r -= d.w; if (r <= 0) { def = d; break; } }
     const side = Math.random() < 0.5 ? -1 : 1;
     let x = initial ? P.x + side * rnd(500, 1100) : P.x + side * rnd(1000, 1500);
-    const e = makeEnemy(def, x, 0, { surface: true });
+    const e = makeEnemy(def, x, 0, { surface: true, k: kScale() });
     e.pal = w.boatPal; G.enemies.push(e);
   }
   function spawnHazard() {
     const h = G.world.hazard, P = G.P;
     const side = Math.random() < 0.5 ? -1 : 1;
-    const e = makeEnemy(h, P.x + side * rnd(800, 1400), rnd(h.depth[0], h.depth[1]), { hazard: true });
+    const e = makeEnemy(h, P.x + side * rnd(800, 1400), rnd(h.depth[0], h.depth[1]), { hazard: true, k: kScale() });
     e.baseY = e.y; G.enemies.push(e);
   }
   function spawnBoss() {
     const b = G.world.boss, P = G.P;
     const def = { kind: b.kind, hp: b.hp, armor: b.armor, size: b.size, atk: 'boss', speed: 90 };
-    const e = makeEnemy(def, P.x + (P.face || 1) * 900, 0, { surface: true, boss: true });
+    const e = makeEnemy(def, P.x + (P.face || 1) * 900, 0, { surface: true, boss: true, k: Math.min(1.6, kScale()) });
     e.pal = G.world.boatPal; e.name = b.name; e.minion = b.minion; G.boss = e;
     G.enemies = []; G.projs = []; G.minions = [];                 // via tutti gli altri: resta solo il boss
     A.sfx('bosswarn'); G.shake = 16;
@@ -473,7 +476,8 @@
     A.sfx('over'); A.stopDrone();
     const k = G.world.id;
     const newBest = G.score > (save.best[k] || 0);
-    if (newBest) { save.best[k] = G.score; persist(); }
+    if (newBest) save.best[k] = G.score;
+    save.run = null; persist();
     setTimeout(() => {
       $('endtitle').textContent = 'Ko!';
       $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (newBest ? ' · <b>nuovo record!</b>' : ' · record ' + (save.best[k] || 0)) + '<br>Nemici sconfitti: ' + G.sunk + ' · Cibo mangiato: ' + G.eaten + ' · Livello ' + G.lvl;
@@ -489,7 +493,7 @@
     if (!save.gems.includes(id)) save.gems.push(id);
     G.score += 1000;
     if (G.score > (save.best[id] || 0)) save.best[id] = G.score;
-    persist();
+    save.run = null; persist();
     const next = DS.WORLDS[G.wi + 1];
     setTimeout(() => {
       $('endtitle').textContent = next ? 'Mondo completato!' : 'Il mondo rinasce!';
@@ -762,6 +766,14 @@
 
   function buildMenu() {
     const box = $('worlds'); box.innerHTML = '';
+    if (save.run && DS.WORLDS[save.run.wi]) {
+      const r = save.run, w = DS.WORLDS[r.wi], b = document.createElement('button');
+      let lv = 1; DS.LEVELS.forEach((th, i) => { if (r.xp >= th) lv = i + 1; });
+      b.className = 'w'; b.style.background = 'linear-gradient(160deg,#ffd34f -20%,#e8761f 100%)';
+      b.innerHTML = '<b>▶ Continua</b><small>' + w.name + ' · livello ' + lv + ' · nemici ' + r.sunk + '/' + w.goal + '</small><em>Punteggio ' + r.score + '</em>';
+      b.addEventListener('click', () => { A.unlock(); startGame(r.wi, r); });
+      box.appendChild(b);
+    }
     DS.WORLDS.forEach((w, i) => {
       const unlocked = Q.get('unlock') === '1' || i === 0 || save.gems.includes(DS.WORLDS[i - 1].id);
       const b = document.createElement('button');
@@ -787,6 +799,36 @@
     $('menu').classList.remove('hidden'); $('end').classList.add('hidden'); $('hud').classList.add('hidden');
   }
   const DRONE = [[55, 0], [65, 0.5], [49, 1], [58, 0.3], [62, 0.8], [70, 0.2], [46, 1]];
+  /* ------------------------------------------------------------ personalizza Gelo */
+  let customOpen = false, look = Object.assign({ body: 0, acc: 0, eye: 0, gender: 'x' }, save.look), prevForm = 'fish', prevLvl = 1;
+  const LK = DS.Render.looks;
+  function swatches(id, list, key, colIdx) {
+    const box = $(id); box.innerHTML = '';
+    list.forEach((it, i) => {
+      const b = document.createElement('button'); b.className = 'sw' + (look[key] === i ? ' on' : ''); b.title = it[0]; b.style.background = it[colIdx];
+      b.addEventListener('click', () => { look[key] = i; DS.Render.setLook(look); buildCustom(); });
+      box.appendChild(b);
+    });
+  }
+  function buildCustom() {
+    swatches('swb', LK.bodies, 'body', 2); swatches('swa', LK.accents, 'acc', 2); swatches('swe', LK.eyes, 'eye', 2);
+    const mk = (id, items, get, set) => { const box = $(id); box.innerHTML = ''; items.forEach(([v, label]) => { const b = document.createElement('button'); b.className = 'opt' + (get() === v ? ' on' : ''); b.textContent = label; b.addEventListener('click', () => { set(v); buildCustom(); }); box.appendChild(b); }); };
+    mk('gend', [['m', 'Lui'], ['f', 'Lei'], ['x', 'Neutro']], () => look.gender, (v) => { look.gender = v; DS.Render.setLook(look); });
+    mk('pform', [['fish', 'Pesce'], ['mole', 'Talpa'], ['bird', 'Uccello'], ['dragon', 'Drago']], () => prevForm, (v) => { prevForm = v; });
+    mk('plvl', [[1, 'Livello 1'], [3, 'Livello 3'], [5, 'Livello 5']], () => prevLvl, (v) => { prevLvl = v; });
+  }
+  function openCustom() { customOpen = true; DS.Render.setLook(look); buildCustom(); $('custom').classList.remove('hidden'); $('menu').classList.add('hidden'); }
+  function closeCustom() { customOpen = false; save.look = Object.assign({}, look); persist(); $('custom').classList.add('hidden'); $('menu').classList.remove('hidden'); }
+  function drawPreview(ts) {
+    const cv2 = $('prev'), c2 = cv2.getContext('2d'), W = cv2.width, H = cv2.height;
+    const g = c2.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fb8dc'); g.addColorStop(1, '#25608e'); c2.fillStyle = g; c2.fillRect(0, 0, W, H);
+    c2.save(); c2.translate(W / 2 + 10, H / 2 + 22); c2.scale(3.6, 3.6);
+    DS.Render.forms[prevForm](c2, { vx: 260, vy: 0, lvl: prevLvl, shield: prevLvl >= 3 ? 3 : 0, boostT: 0, dive: false, scale: 1, face: 1 }, ts / 1000);
+    c2.restore();
+  }
+  $('cdone').addEventListener('click', closeCustom);
+  $('custbtn').addEventListener('click', openCustom);
+
   /* ------------------------------------------------------------ storia */
   const STORY = [
     ['Gelo', 'Gelo è l\'ultimo della sua razza aliena. Il suo mondo si è spezzato in sette frammenti, e nessuno è rimasto a ricostruirlo.'],
@@ -804,6 +846,7 @@
     if (!storyOpen) return;
     if (storyI + 1 < STORY.length) return showStory(storyI + 1);
     storyOpen = false; $('intro').classList.add('hidden'); save.intro = true; persist();
+    if (!save.look) openCustom();
   }
   $('intro').addEventListener('click', storyNext);
   $('story').addEventListener('click', () => showStory(0));
@@ -834,8 +877,23 @@
     }, won ? 1400 : 900);
   } };
 
-  function startGame(wi) {
+  function saveRun() {
+    if (!G || G.mode === 'fox' || G.state !== 'play') return;
+    save.run = { wi: G.wi, xp: Math.round(G.xp * 10) / 10, score: G.score, sunk: G.sunk, eaten: G.eaten, hp: G.P.hp };
+    persist();
+  }
+  window.addEventListener('beforeunload', saveRun);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveRun(); });
+  let lastSave = 0;
+
+  function startGame(wi, run) {
     newGame(wi, 'play'); hudKey = '';
+    if (run) {
+      G.xp = run.xp; G.score = run.score; G.sunk = run.sunk; G.eaten = run.eaten;
+      let lv = 1; DS.LEVELS.forEach((th, i) => { if (G.xp >= th) lv = i + 1; });
+      G.lvl = lv; G.P.lvl = lv; G.P.shield = lv >= 3 ? 3 : 0; G.P.hp = clamp(run.hp, 1, G.P.maxHp); G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45));
+      for (const e of G.enemies) { const k = kScale(); e.size *= k; e.r *= k; }
+    } else { save.run = null; persist(); }
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
     const w = G.world; A.drone(DRONE[wi][0], DRONE[wi][1]);
     banner(w.title, w.sub);
@@ -855,14 +913,17 @@
     ctx.setTransform(S, 0, 0, S, 0, 0);
     if (G.mode === 'fox') DS.Fox.draw(ctx, G, { VW, VH }); else DS.Render.draw(ctx, G, { VW, VH });
     hud();
+    if (customOpen) drawPreview(ts);
+    if (ts - lastSave > 4000) { lastSave = ts; saveRun(); }
     requestAnimationFrame(frame);
   }
 
   /* ------------------------------------------------------------ avvio */
   DS.Assets.ready.then(() => {
     showMenu();
-    if (!save.intro && Q.get('world') === null && Q.get('fox') === null) showStory(0);
+    if (Q.get('world') === null && Q.get('fox') === null && Q.get('custom') === null) { if (!save.intro) showStory(0); else if (!save.look) openCustom(); }
     if (Q.get('fox') !== null) startFox(Number(Q.get('fox')));
+    if (Q.get('custom') === '1') { const lk = (Q.get('lk') || '').split(','); if (lk.length === 4) { look = { body: +lk[0], acc: +lk[1], eye: +lk[2], gender: lk[3] }; } if (Q.get('pf')) prevForm = Q.get('pf'); if (Q.get('pl')) prevLvl = +Q.get('pl'); openCustom(); }
     const qw = Q.get('world');
     if (qw !== null) {
       startGame(Number(qw));

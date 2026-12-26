@@ -8,7 +8,7 @@ const q = new URLSearchParams(location.search), forms = (q.get('forms') || 'fish
 const c = document.getElementById('c').getContext('2d');
 const g = c.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, '#5fabd2'); g.addColorStop(1, '#25608e'); c.fillStyle = g; c.fillRect(0, 0, 1800, 900);
 forms.forEach((f, i) => lvls.forEach((l, j) => {
-  c.save(); c.translate(300 + j * (1800 / lvls.length - 20), 140 + i * (900 / forms.length)); c.scale(z, z);
+  c.save(); c.translate(300 + j * (1800 / lvls.length - 20), Number(q.get('oy') || 140) + i * (900 / forms.length)); c.scale(z, z);
   DS.Render.forms[f](c, { vx: 200, vy: 0, lvl: l, shield: l >= 3 ? 3 : 0, boostT: 0, dive: false, scale: 1, face: 1 }, q.get('t') ? Number(q.get('t')) : 1.3); c.restore();
 }));
 </script></body></html>

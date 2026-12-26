@@ -57,9 +57,9 @@ canvas#c{position:fixed;inset:0;display:block;cursor:crosshair}
 .w em{display:block;margin-top:8px;font-style:normal;font-size:12px;font-weight:800;color:#ffe38a;text-shadow:0 1px 0 var(--ink)}
 .w:disabled{filter:grayscale(.85) brightness(.6);cursor:not-allowed}
 button{font-family:inherit}
-#again,#tomenu{pointer-events:auto;font-size:20px;font-weight:800;padding:12px 26px;border-radius:16px;border:3px solid var(--ink);background:var(--warm);color:#fff;box-shadow:0 5px 0 var(--ink);cursor:pointer;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+#again,#tomenu,#cdone,#custbtn,#story{pointer-events:auto;font-size:20px;font-weight:800;padding:12px 26px;border-radius:16px;border:3px solid var(--ink);background:var(--warm);color:#fff;box-shadow:0 5px 0 var(--ink);cursor:pointer;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 #tomenu{background:#5c6b8a}
-#again:active,#tomenu:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+#again:active,#tomenu:active,#cdone:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 #mute{position:fixed;right:14px;bottom:14px;width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,255,255,.85);font-size:20px;cursor:pointer;z-index:5}
 #mute.off{opacity:.45;text-decoration:line-through}
 
@@ -84,3 +84,14 @@ button{font-family:inherit}
 #wind:empty{display:none}
 .w{width:176px}
 .w.fox{background:linear-gradient(160deg,#c8786a,#5a2a5a)}
+#custom{z-index:25;background:radial-gradient(ellipse at 50% 30%,#2a4a7a,#0e1030);gap:10px}
+#custom h2{margin:0;font-size:40px;color:#ffe38a;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+#prev{width:min(620px,90vw);border-radius:20px;border:4px solid var(--ink)}
+.crow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.crow>span{width:80px;text-align:right;font-weight:800;color:#cfe3ff}
+.sws,#pform,#plvl,#gend{display:flex;gap:8px;flex-wrap:wrap}
+.sw{pointer-events:auto;width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;padding:0}
+.sw.on{outline:4px solid #ffe38a}
+.opt{pointer-events:auto;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#3a4a7a;color:#fff;font-weight:800;cursor:pointer}
+.opt.on{background:#ffd34f;color:var(--ink)}
+#cdone{pointer-events:auto;margin-top:8px}
