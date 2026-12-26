@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#2a2a4a">
+<canvas id="c" width="1200" height="300"></canvas>
+<!-- Pagina di sviluppo: la volpe in varie pose. -->
+<script src="src/worlds.js"></script><script src="src/assets.js"></script><script src="src/audio.js"></script><script src="src/sprdata.js"></script><script src="src/renderer.js"></script><script src="src/fox.js"></script>
+<script>
+const c = document.getElementById('c').getContext('2d');
+DS.Assets.ready.then(() => {
+  const mk = (o, t) => Object.assign({ t, vx: 0, vy: 0, on: true, face: 1, inv: 0, power: 0, y: 250, crouch: false, atk: false, state: 'play' }, o);
+  const set = [{ crouch: true, vx: 0 }, { crouch: true, vx: 120 }, { crouch: true, vx: 120 }, { vx: 300 }, { vx: 0 }, { power: 1 }];
+  set.forEach((o, i) => DS.Fox.drawFox(c, mk(o, 0.1 + i * 0.07), 110 + i * 190));
+});
+</script></body></html>

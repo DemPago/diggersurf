@@ -419,7 +419,7 @@
     const rimg = DS.Assets.get('gelo_fox_run'), rbbs = DS.SPR && DS.SPR.fox_run;
     const cw = img.width / 4, ch = img.height / 3, t = F.t, spd = Math.abs(F.vx), air = F.on === false;
     let fa, fb = null, mix = 0, run = false;
-    if (F.crouch) fa = 2;
+    if (F.crouch) { const ci = DS.Assets.get('gelo_fox_crawl'); if (ci && DS.SPR.fox_crawl) { img = ci; bbs = DS.SPR.fox_crawl; run = true; fa = Math.abs(F.vx) > 15 ? Math.floor(t * (6 + Math.abs(F.vx) / 25)) % 12 : 0; } else fa = 2; }
     else if (F.state === 'lost') fa = 7;
     else if (F.state === 'won') fa = 8;
     else if (F.inv > 1.2) fa = 6;
