@@ -1042,7 +1042,7 @@
       let fr;
       if (e.hitT > 0) fr = e.armor > 0 ? 5 : 8;
       else if (e.state === 'wind') fr = gun ? 9 : 2;
-      else if (e.state === 'recover') fr = 3;
+      else if (e.state === 'recover') fr = e.mode === 'summon' && e.boss ? 9 : 3;
       else if (e.state === 'attack') fr = 4;
       else fr = hpf < 0.25 ? 7 : hpf < 0.5 ? 6 : Math.floor(t * 1.6 + e.id) % 2;
       const bb = (DS.SPR && DS.SPR['e_' + e.kind] && DS.SPR['e_' + e.kind][0]) || [0, 0, 400, 300, 0, 0], k = (e.size * (e.boss ? 4.0 : 3.4)) / cw;
