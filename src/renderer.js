@@ -409,6 +409,46 @@
     },
   };
 
+
+  /* --- pilota dei boss: uomo o donna, con abiti e copricapo diversi --- */
+  function person(c, x, y, r, o) {
+    c.save(); c.translate(x, y);
+    if (o.cape) { c.beginPath(); c.moveTo(-r * 1.3, -r * 0.2); c.lineTo(-r * 1.9, r * 2.2); c.lineTo(r * 1.9, r * 2.2); c.lineTo(r * 1.3, -r * 0.2); c.closePath(); fs(c, o.cape, 3); }
+    if (o.hairLong) { c.beginPath(); c.moveTo(-r * 1.05, -r * 0.4); c.quadraticCurveTo(-r * 1.5, r * 1.4, -r * 0.7, r * 1.9); c.lineTo(r * 0.7, r * 1.9); c.quadraticCurveTo(r * 1.5, r * 1.4, r * 1.05, -r * 0.4); c.closePath(); fs(c, o.hair, 3); }
+    if (o.ponytail) { c.beginPath(); c.moveTo(-r * 0.8, -r * 0.2); c.quadraticCurveTo(-r * 2.2, -r * 0.4, -r * 1.7, r * 1.2); c.quadraticCurveTo(-r * 1.2, r * 0.4, -r * 0.7, r * 0.3); c.closePath(); fs(c, o.hair, 3); }
+    c.beginPath(); c.moveTo(-r * 1.15, r * 2.3); c.quadraticCurveTo(-r * 1.2, r * 0.7, 0, r * 0.7); c.quadraticCurveTo(r * 1.2, r * 0.7, r * 1.15, r * 2.3); c.closePath(); fs(c, o.outfit, 3.2);
+    if (o.plaid) { c.save(); c.clip(); c.strokeStyle = 'rgba(20,10,20,0.6)'; c.lineWidth = 3; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * r * 0.4, r * 0.6); c.lineTo(i * r * 0.4, r * 2.4); c.moveTo(-r * 1.3, r * (0.9 + (i + 3) * 0.25)); c.lineTo(r * 1.3, r * (0.9 + (i + 3) * 0.25)); c.stroke(); } c.restore(); }
+    if (o.fur) { c.beginPath(); c.ellipse(0, r * 0.8, r * 1.2, r * 0.45, 0, 0, TAU); fs(c, '#fff', 3); }
+    if (o.scarf) { c.beginPath(); c.ellipse(0, r * 0.75, r * 1.0, r * 0.3, 0, 0, TAU); fs(c, o.scarf, 2.6); }
+    if (o.medals) for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-r * 0.6 + i * r * 0.35, r * 1.4, r * 0.14, 0, TAU); fs(c, '#ffd34f', 1.8); }
+    if (o.scimitar) { c.beginPath(); c.moveTo(r * 1.1, r * 1.2); c.quadraticCurveTo(r * 2.3, r * 0.2, r * 1.6, -r * 1.0); c.lineWidth = 6; c.strokeStyle = OL; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#e8eef6'; c.stroke(); }
+    if (o.sword) { c.beginPath(); c.moveTo(r * 1.0, r * 1.4); c.lineTo(r * 2.2, -r * 0.8); c.lineWidth = 6; c.strokeStyle = OL; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#e8eef6'; c.stroke(); }
+    c.beginPath(); c.arc(0, 0, r, 0, TAU); fs(c, o.skin, 3);
+    if (o.beard) { c.beginPath(); c.moveTo(-r * 0.95, r * 0.1); c.quadraticCurveTo(0, r * 2.0, r * 0.95, r * 0.1); c.quadraticCurveTo(0, r * 0.6, -r * 0.95, r * 0.1); c.closePath(); fs(c, o.beard, 2.6); }
+    // occhi
+    for (const sd of [-1, 1]) {
+      const ex = sd * r * 0.36, ey = -r * 0.08;
+      if (o.eyepatch && sd === -1) { c.beginPath(); c.arc(ex, ey, r * 0.24, 0, TAU); c.fillStyle = OL; c.fill(); c.beginPath(); c.moveTo(-r * 1.0, -r * 0.5); c.lineTo(r * 0.9, -r * 0.5 + r * 0.18); c.lineWidth = 2.4; c.strokeStyle = OL; c.stroke(); continue; }
+      c.beginPath(); c.arc(ex, ey, r * 0.2, 0, TAU); c.fillStyle = o.eyesGlow ? '#ff7ae0' : '#fff'; c.fill(); c.lineWidth = 1.8; c.strokeStyle = OL; c.stroke();
+      c.beginPath(); c.arc(ex + r * 0.05, ey, r * 0.09, 0, TAU); c.fillStyle = OL; c.fill();
+      if (o.woman) { c.beginPath(); c.moveTo(ex - r * 0.22, ey - r * 0.12); c.lineTo(ex - r * 0.34, ey - r * 0.26); c.moveTo(ex + r * 0.22, ey - r * 0.12); c.lineTo(ex + r * 0.34, ey - r * 0.26); c.lineWidth = 1.8; c.stroke(); }
+      c.beginPath(); c.moveTo(ex - r * 0.26, ey - r * 0.32); c.lineTo(ex + r * 0.26, ey - r * 0.4 + sd * r * 0.08); c.lineWidth = 2.4; c.strokeStyle = OL; c.stroke();   // sopracciglio cattivo
+    }
+    if (o.monocle) { c.beginPath(); c.arc(r * 0.36, -r * 0.08, r * 0.3, 0, TAU); c.lineWidth = 2; c.strokeStyle = '#ffd34f'; c.stroke(); }
+    if (o.goggles) { c.beginPath(); c.rect(-r * 0.8, -r * 0.35, r * 1.6, r * 0.5); c.fillStyle = 'rgba(120,230,255,0.55)'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = OL; c.stroke(); }
+    if (o.mustache) { c.beginPath(); c.moveTo(0, r * 0.3); c.quadraticCurveTo(-r * 0.6, r * 0.2, -r * 0.8, r * 0.55); c.quadraticCurveTo(-r * 0.4, r * 0.45, 0, r * 0.4); c.quadraticCurveTo(r * 0.4, r * 0.45, r * 0.8, r * 0.55); c.quadraticCurveTo(r * 0.6, r * 0.2, 0, r * 0.3); c.closePath(); fs(c, o.mustache, 2); }
+    c.beginPath(); c.moveTo(-r * 0.25, r * 0.5); c.quadraticCurveTo(0, r * (o.woman ? 0.72 : 0.6), r * 0.3, r * 0.45); c.lineWidth = 2.4; c.strokeStyle = o.woman ? '#c8284a' : OL; c.stroke();
+    // copricapo
+    if (o.hood) { c.beginPath(); c.arc(0, -r * 0.1, r * 1.22, Math.PI * 0.85, Math.PI * 2.15); c.lineTo(r * 0.9, r * 0.2); c.lineTo(-r * 0.9, r * 0.2); c.closePath(); c.globalCompositeOperation = 'destination-over'; fs(c, o.hood, 3); c.globalCompositeOperation = 'source-over'; c.beginPath(); c.arc(0, -r * 0.9, r * 0.9, Math.PI * 1.1, Math.PI * 1.9); c.lineWidth = 8; c.strokeStyle = '#fff'; c.stroke(); }
+    if (o.turban) { c.beginPath(); c.ellipse(0, -r * 0.75, r * 1.1, r * 0.7, 0, Math.PI, TAU); c.lineTo(r * 1.1, -r * 0.5); c.lineTo(-r * 1.1, -r * 0.5); c.closePath(); fs(c, o.turban, 3); c.beginPath(); c.arc(0, -r * 0.95, r * 0.18, 0, TAU); fs(c, o.gem, 2); }
+    if (o.tricorn) { c.beginPath(); c.moveTo(-r * 1.6, -r * 0.45); c.lineTo(0, -r * 1.7); c.lineTo(r * 1.6, -r * 0.45); c.quadraticCurveTo(0, -r * 0.8, -r * 1.6, -r * 0.45); c.closePath(); fs(c, o.tricorn, 3); c.beginPath(); c.moveTo(r * 0.5, -r * 1.2); c.quadraticCurveTo(r * 1.5, -r * 2.2, r * 1.9, -r * 1.2); c.lineWidth = 4; c.strokeStyle = o.feather; c.stroke(); }
+    if (o.hardhat) { c.beginPath(); c.arc(0, -r * 0.35, r * 1.05, Math.PI, TAU); c.closePath(); fs(c, o.hardhat, 3); c.beginPath(); c.rect(-r * 1.25, -r * 0.4, r * 2.5, r * 0.16); fs(c, shade(o.hardhat, -0.15), 2.4); }
+    if (o.cap) { c.beginPath(); c.arc(0, -r * 0.4, r * 1.0, Math.PI, TAU); c.closePath(); fs(c, o.cap, 3); c.beginPath(); c.rect(-r * 1.1, -r * 0.5, r * 2.2, r * 0.2); fs(c, '#141a2e', 2.4); c.beginPath(); c.arc(0, -r * 0.85, r * 0.14, 0, TAU); fs(c, '#ffd34f', 1.8); }
+    if (o.crown) { c.beginPath(); c.moveTo(-r * 0.9, -r * 0.6); c.lineTo(-r * 1.0, -r * 1.7); c.lineTo(-r * 0.45, -r * 1.1); c.lineTo(0, -r * 2.0); c.lineTo(r * 0.45, -r * 1.1); c.lineTo(r * 1.0, -r * 1.7); c.lineTo(r * 0.9, -r * 0.6); c.closePath(); fs(c, '#ffd34f', 3); c.beginPath(); c.arc(0, -r * 1.3, r * 0.13, 0, TAU); fs(c, '#ff4a8a', 1.8); }
+    if (!o.hood && !o.turban && !o.tricorn && !o.hardhat && !o.cap && !o.crown && o.hair) { c.beginPath(); c.arc(0, -r * 0.2, r * 1.04, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); fs(c, o.hair, 3); }
+    c.restore();
+  }
+
   /* --- nemici e boss (faccia a destra, coordinate locali) --- */
   const CREATURES = {
     skiff(c, e, t) {
@@ -473,6 +513,127 @@
       c.beginPath(); c.moveTo(-s * 1.0, -s * 0.05); c.lineTo(s * 1.5, -s * 0.12); c.lineWidth = 4.4; c.strokeStyle = P.trim; c.stroke();
       c.beginPath(); c.moveTo(-s * 0.6, s * 0.2); c.lineTo(s * 0.6, s * 0.14); c.lineWidth = 3; c.strokeStyle = P.accent; c.stroke();
       glow(c, -s * 1.2, -s * 0.02, s * 0.6, '#9be7ff', 0.4 + atk * 0.4);
+    },
+    /* ---- sette boss: ognuno con il suo mezzo e il suo pilota ---- */
+    icebreaker(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;
+      // fumaiolo e fumo
+      c.beginPath(); c.rect(-s * 0.7, -s * 1.55, s * 0.28, s * 0.8); fs(c, '#d8483a', 3.4);
+      c.beginPath(); c.rect(-s * 0.7, -s * 1.55, s * 0.28, s * 0.14); fs(c, '#2a3550', 3);
+      // scafo rompighiaccio con prua aguzza
+      c.beginPath(); c.moveTo(-s * 1.7, -s * 0.3); c.lineTo(-s * 1.5, s * 0.75); c.lineTo(s * 1.2, s * 0.8); c.lineTo(s * 2.3, -s * 0.15); c.lineTo(s * 1.5, -s * 0.3); c.closePath();
+      fs(c, lg(c, 0, -s * 0.3, 0, s * 0.8, ['#7aa3c4', '#4a6f94', '#243a5a']), 5);
+      c.beginPath(); c.moveTo(-s * 1.6, -s * 0.05); c.lineTo(s * 2.1, -s * 0.02); c.lineWidth = 7; c.strokeStyle = '#e8483a'; c.stroke();
+      // cabina bianca con oblò
+      c.beginPath(); c.moveTo(-s * 1.0, -s * 0.3); c.lineTo(-s * 0.9, -s * 1.0); c.lineTo(s * 0.55, -s * 1.0); c.lineTo(s * 0.7, -s * 0.3); c.closePath(); fs(c, '#f2f7fb', 3.4);
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-s * 0.55 + i * s * 0.4, -s * 0.62, s * 0.1, 0, TAU); fs(c, '#243a5a', 2.6); }
+      person(c, s * 0.45, -s * 1.15, s * 0.22, { woman: 1, skin: '#f6d2b4', hair: '#c9622a', hairLong: 1, outfit: '#f4f4f4', hood: '#fafafa', fur: 1, scarf: '#e8483a' });
+      // cannone-arpioni a prua
+      c.save(); c.translate(s * 1.15, -s * 0.38); c.rotate(-0.4 - wind * 0.25); c.beginPath(); c.rect(0, -s * 0.08, s * 0.8 - (e.state === 'recover' ? 8 : 0), s * 0.16); fs(c, '#6c7a8e', 3); c.restore();
+      c.beginPath(); c.arc(s * 1.1, -s * 0.34, s * 0.16, 0, TAU); fs(c, '#4a5568', 3);
+      glow(c, s * 2.1, -s * 0.1, s * 0.5, '#bfe6ff', 0.25);
+    },
+    sandskiff(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;
+      // due vele a triangolo (latine) a strisce
+      for (const [x, h, col] of [[-0.5, 2.3, '#f2d9a0'], [0.55, 1.8, '#e0a050']]) {
+        c.beginPath(); c.moveTo(s * x, -s * 0.2); c.lineTo(s * x, -s * h); c.lineWidth = 8; c.strokeStyle = OL; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#6a3f22'; c.stroke();
+        c.beginPath(); c.moveTo(s * x + 4, -s * h); c.quadraticCurveTo(s * (x + 1.2), -s * (h * 0.55) + Math.sin(t * 2.4 + x) * 6, s * (x + 1.0), -s * 0.35); c.lineTo(s * x + 4, -s * 0.35); c.closePath(); fs(c, col, 3.6);
+        c.save(); c.clip(); c.strokeStyle = 'rgba(160,60,40,0.55)'; c.lineWidth = 7; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(s * x, -s * (0.5 + i * 0.4)); c.lineTo(s * (x + 1.3), -s * (0.1 + i * 0.35)); c.stroke(); } c.restore();
+      }
+      // scafo basso e largo con punta ariete
+      c.beginPath(); c.moveTo(-s * 1.8, -s * 0.35); c.quadraticCurveTo(-s * 1.6, s * 0.6, -s * 0.6, s * 0.7); c.lineTo(s * 1.0, s * 0.7); c.lineTo(s * 2.5, -s * 0.2); c.lineTo(s * 1.4, -s * 0.3); c.closePath();
+      fs(c, lg(c, 0, -s * 0.3, 0, s * 0.7, ['#d8a860', '#a8703a', '#5a3a22']), 5);
+      c.beginPath(); c.moveTo(-s * 1.7, -s * 0.1); c.lineTo(s * 2.2, -s * 0.12); c.lineWidth = 6; c.strokeStyle = '#e8c04a'; c.stroke();
+      for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-s * 1.1 + i * s * 0.6, s * 0.22, s * 0.07, 0, TAU); fs(c, '#e8c04a', 2.4); }
+      // cannoni di ottone
+      for (let i = 0; i < 2; i++) { c.save(); c.translate(s * 0.1 + i * s * 0.9, -s * 0.18); c.rotate(-0.4 - wind * 0.2); c.beginPath(); c.rect(0, -s * 0.07, s * 0.6 - (e.state === 'recover' ? 8 : 0), s * 0.14); fs(c, '#d8a43a', 3); c.restore(); }
+      person(c, s * 1.15, -s * 0.8, s * 0.24, { skin: '#c88a5a', outfit: '#7a2a8a', turban: '#e8e0d0', gem: '#ff4a6a', mustache: '#1c1530', scimitar: 1 });
+    },
+    galleon(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;
+      for (const [x, h] of [[-0.9, 2.3], [0.1, 2.5], [1.0, 2.0]]) {       // tre alberi con vele nere e fiamma
+        c.beginPath(); c.moveTo(s * x, -s * 0.2); c.lineTo(s * x, -s * h); c.lineWidth = 8; c.strokeStyle = OL; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#3a2a2a'; c.stroke();
+        c.beginPath(); c.moveTo(s * (x - 0.42), -s * (h - 0.2)); c.quadraticCurveTo(s * x, -s * (h - 0.5) + Math.sin(t * 2.2 + x) * 6, s * (x + 0.42), -s * (h - 0.2)); c.lineTo(s * (x + 0.4), -s * 0.9); c.quadraticCurveTo(s * x, -s * 0.75, s * (x - 0.4), -s * 0.9); c.closePath(); fs(c, '#2a2438', 3.4);
+        glow(c, s * x, -s * (h * 0.55), s * 0.26, '#ff7a2a', 0.5); c.beginPath(); c.moveTo(s * x, -s * (h * 0.55) + 14); c.quadraticCurveTo(s * x - 12, -s * (h * 0.55), s * x, -s * (h * 0.55) - 18); c.quadraticCurveTo(s * x + 12, -s * (h * 0.55), s * x, -s * (h * 0.55) + 14); c.fillStyle = '#ff9a3a'; c.fill();
+      }
+      // scafo scuro con cannoniere rosse e polena a drago
+      c.beginPath(); c.moveTo(-s * 1.8, -s * 0.5); c.quadraticCurveTo(-s * 1.7, s * 0.7, -s * 0.5, s * 0.8); c.lineTo(s * 1.0, s * 0.8); c.quadraticCurveTo(s * 1.9, s * 0.6, s * 2.2, -s * 0.3); c.lineTo(s * 1.5, -s * 0.28); c.closePath();
+      fs(c, lg(c, 0, -s * 0.4, 0, s * 0.8, ['#5a3a46', '#3a2638', '#1a1020']), 5);
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.rect(-s * 1.3 + i * s * 0.52, s * 0.05, s * 0.2, s * 0.2); fs(c, '#ff5a2a', 2.4); glow(c, -s * 1.2 + i * s * 0.52, s * 0.15, s * 0.22, '#ff7a3a', 0.45); }
+      c.beginPath(); c.moveTo(s * 2.05, -s * 0.3); c.quadraticCurveTo(s * 2.5, -s * 0.8, s * 2.35, -s * 1.1); c.lineTo(s * 2.15, -s * 0.8); c.lineTo(s * 1.95, -s * 0.28); c.closePath(); fs(c, '#6a2a3a', 3.2);
+      c.beginPath(); c.arc(s * 2.3, -s * 0.95, 4, 0, TAU); c.fillStyle = '#ffd34f'; c.fill();
+      for (let i = 0; i < 3; i++) { c.save(); c.translate(-s * 0.4 + i * s * 0.6, -s * 0.15); c.rotate(-0.45 - wind * 0.2); c.beginPath(); c.rect(0, -s * 0.07, s * 0.5 - (e.state === 'recover' ? 8 : 0), s * 0.14); fs(c, '#4a4458', 3); c.restore(); }
+      person(c, s * 1.45, -s * 0.78, s * 0.23, { woman: 1, skin: '#f0c9a4', hair: '#d8381a', hairLong: 1, outfit: '#b8283a', tricorn: '#2a1c30', feather: '#ffd34f', eyepatch: 1, sword: 1 });
+    },
+    logger(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;
+      // tronchi sul retro
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(-s * 1.55 + i * s * 0.02, -s * 0.5 - i * s * 0.22, s * 0.12, s * 0.2, 0, 0, TAU); fs(c, '#c8985a', 2.8); c.beginPath(); c.rect(-s * 1.55, -s * 0.7 - i * s * 0.22, s * 0.9, s * 0.4); }
+      c.beginPath(); c.rect(-s * 1.6, -s * 1.0, s * 0.95, s * 0.7); fs(c, '#9a6a3a', 3.2);
+      // cingoli
+      c.beginPath(); c.rect(-s * 1.5, s * 0.1, s * 3.0, s * 0.7); fs(c, '#2a2a34', 4); c.save(); c.clip(); c.strokeStyle = '#555568'; c.lineWidth = 3; for (let i = 0; i < 16; i++) { const x = -s * 1.5 + ((i * s * 0.2 + t * 30) % (s * 3.0)); c.beginPath(); c.moveTo(x, s * 0.1); c.lineTo(x, s * 0.8); c.stroke(); } c.restore();
+      for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-s * 1.2 + i * s * 0.6, s * 0.45, s * 0.2, 0, TAU); fs(c, '#6a6a7a', 3); }
+      // carrozzeria gialla
+      c.beginPath(); c.moveTo(-s * 0.7, s * 0.1); c.lineTo(-s * 0.7, -s * 0.5); c.lineTo(s * 0.3, -s * 0.5); c.lineTo(s * 0.5, -s * 1.2); c.lineTo(s * 1.1, -s * 1.2); c.lineTo(s * 1.4, -s * 0.2); c.lineTo(s * 1.4, s * 0.1); c.closePath(); fs(c, lg(c, 0, -s * 1.2, 0, s * 0.1, ['#ffd34f', '#e8a42a', '#a8661a']), 4.4);
+      c.beginPath(); c.moveTo(s * 0.62, -s * 1.1); c.lineTo(s * 1.0, -s * 1.1); c.lineTo(s * 1.15, -s * 0.5); c.lineTo(s * 0.5, -s * 0.5); c.closePath(); fs(c, '#cfeaff', 2.8);
+      person(c, s * 0.78, -s * 0.78, s * 0.2, { skin: '#e8b48a', outfit: '#c0302a', plaid: 1, hardhat: '#ffd34f', beard: '#7a4a22' });
+      c.beginPath(); c.rect(-s * 0.35, -s * 1.5, s * 0.16, s * 1.0); fs(c, '#4a4a5a', 3);
+      // sega circolare in testa
+      c.save(); c.translate(s * 1.85, -s * 0.32); c.rotate(t * 16 * (1 + wind));
+      c.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; c.lineTo(Math.cos(a) * s * 0.78, Math.sin(a) * s * 0.78); c.lineTo(Math.cos(a + 0.2) * s * 0.58, Math.sin(a + 0.2) * s * 0.58); } c.closePath(); fs(c, '#c8d0dc', 3.6);
+      c.beginPath(); c.arc(0, 0, s * 0.14, 0, TAU); fs(c, '#7a8294', 3); c.restore();
+      c.beginPath(); c.moveTo(s * 1.4, -s * 0.3); c.lineTo(s * 1.85, -s * 0.32); c.lineWidth = 12; c.strokeStyle = OL; c.stroke(); c.lineWidth = 6; c.strokeStyle = '#7a8294'; c.stroke();
+    },
+    driller(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;
+      // cristalli luminosi sul dorso
+      for (const [x, h, w] of [[-1.2, 1.1, 0.2], [-0.8, 1.6, 0.26], [-0.4, 1.0, 0.18]]) { c.beginPath(); c.moveTo(s * (x - w), -s * 0.3); c.lineTo(s * x, -s * h); c.lineTo(s * (x + w), -s * 0.3); c.closePath(); fs(c, '#7cf0ff', 3); glow(c, s * x, -s * h * 0.6, s * 0.5, '#7cf0ff', 0.35); }
+      // scafo largo da miniera
+      c.beginPath(); c.moveTo(-s * 1.7, -s * 0.3); c.lineTo(-s * 1.6, s * 0.75); c.lineTo(s * 1.2, s * 0.8); c.lineTo(s * 1.5, -s * 0.3); c.closePath();
+      fs(c, lg(c, 0, -s * 0.3, 0, s * 0.8, ['#c87a3a', '#8a4a22', '#3a2010']), 5);
+      c.beginPath(); c.moveTo(-s * 1.6, -s * 0.02); c.lineTo(s * 1.4, -s * 0.02); c.lineWidth = 8; c.strokeStyle = '#ffd34f'; c.stroke();
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-s * 1.3 + i * s * 0.5, s * 0.4, s * 0.12, 0, TAU); fs(c, '#4a3a4a', 2.6); }
+      // cupola di vetro con la pilota
+      c.beginPath(); c.arc(s * 0.4, -s * 0.3, s * 0.6, Math.PI, TAU); c.closePath(); fs(c, 'rgba(180,230,255,0.55)', 3.6);
+      person(c, s * 0.4, -s * 0.5, s * 0.22, { woman: 1, skin: '#e8b48a', hair: '#2a2a50', ponytail: 1, outfit: '#ff9a3a', goggles: 1, hardhat: '#ffe14a' });
+      // grande trivella a cono con spirali
+      c.save(); c.translate(s * 1.5, -s * 0.05);
+      c.beginPath(); c.moveTo(0, -s * 0.5); c.lineTo(s * 1.25, 0); c.lineTo(0, s * 0.5); c.closePath(); fs(c, lg(c, 0, 0, s * 1.2, 0, ['#9aa4b8', '#d8e0ee']), 3.6);
+      c.save(); c.clip(); c.strokeStyle = 'rgba(40,40,70,0.65)'; c.lineWidth = 5; const off = (t * 70 * (1 + wind)) % 36; for (let i = -2; i < 8; i++) { const x = i * 36 + off; c.beginPath(); c.moveTo(x, -s * 0.55); c.lineTo(x + 26, s * 0.55); c.stroke(); } c.restore(); c.restore();
+      glow(c, s * 2.6, -s * 0.05, s * 0.5, '#7cf0ff', 0.3);
+    },
+    airship(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;
+      // pallone del dirigibile
+      c.beginPath(); c.ellipse(s * 0.1, -s * 1.35, s * 2.0, s * 0.8, 0, 0, TAU); fs(c, lg(c, 0, -s * 2.2, 0, -s * 0.5, ['#9fb0c8', '#6a7a98', '#3a4660']), 5);
+      c.save(); c.beginPath(); c.ellipse(s * 0.1, -s * 1.35, s * 2.0, s * 0.8, 0, 0, TAU); c.clip(); c.strokeStyle = 'rgba(20,28,50,0.55)'; c.lineWidth = 3; for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(s * (0.1 + i * 0.4), -s * 2.3); c.quadraticCurveTo(s * (0.1 + i * 0.5), -s * 1.35, s * (0.1 + i * 0.4), -s * 0.4); c.stroke(); } c.restore();
+      c.beginPath(); c.arc(s * 1.1, -s * 1.5, s * 0.22, 0, TAU); fs(c, '#d8483a', 3); c.beginPath(); c.moveTo(s * 1.1, -s * 1.5); c.lineTo(s * 1.3, -s * 1.5); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke();
+      // pinne di coda
+      c.beginPath(); c.moveTo(-s * 1.8, -s * 1.35); c.lineTo(-s * 2.5, -s * 2.0); c.lineTo(-s * 2.2, -s * 1.3); c.lineTo(-s * 2.5, -s * 0.7); c.closePath(); fs(c, '#5a6a88', 3.4);
+      // elica
+      c.save(); c.translate(-s * 2.2, -s * 0.55); const k = Math.sin(t * 40); c.beginPath(); c.ellipse(0, 0, 5, s * 0.4 * Math.abs(k) + 3, 0, 0, TAU); fs(c, '#d8e0ee', 2.6); c.restore();
+      // cavi e gondola
+      c.strokeStyle = OL; c.lineWidth = 4; for (const x of [-0.6, 0.6]) { c.beginPath(); c.moveTo(s * x, -s * 0.6); c.lineTo(s * x, -s * 0.32); c.stroke(); }
+      c.beginPath(); c.moveTo(-s * 1.2, -s * 0.3); c.quadraticCurveTo(-s * 1.1, s * 0.7, -s * 0.3, s * 0.75); c.lineTo(s * 0.9, s * 0.75); c.quadraticCurveTo(s * 1.6, s * 0.6, s * 1.7, -s * 0.3); c.closePath(); fs(c, lg(c, 0, -s * 0.3, 0, s * 0.8, ['#a8573a', '#7a3a26', '#3a1c14']), 5);
+      c.beginPath(); c.rect(-s * 0.5, -s * 0.28, s * 1.4, s * 0.22); fs(c, '#cfeaff', 2.8);
+      for (let i = 0; i < 2; i++) { c.save(); c.translate(-s * 0.3 + i * s * 0.9, s * 0.05); c.rotate(-0.4 - wind * 0.2); c.beginPath(); c.rect(0, -s * 0.07, s * 0.55 - (e.state === 'recover' ? 8 : 0), s * 0.14); fs(c, '#6a7488', 3); c.restore(); }
+      person(c, s * 0.2, -s * 0.5, s * 0.21, { skin: '#f0c9a4', outfit: '#3a4a70', cap: '#2a3450', monocle: 1, mustache: '#bdbdc8', medals: 1 });
+    },
+    mothership(c, e, t) {
+      const s = e.size, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0, pulse = 0.5 + 0.5 * Math.sin(t * 4);
+      glow(c, 0, s * 0.2, s * 2.4, '#ff7ac8', 0.2 + wind * 0.2 + pulse * 0.08);
+      // cupola con l'imperatrice
+      c.beginPath(); c.arc(s * 0.1, -s * 0.2, s * 0.95, Math.PI, TAU); c.closePath(); fs(c, 'rgba(200,170,255,0.5)', 3.8);
+      glow(c, s * 0.1, -s * 0.6, s * 0.9, '#c060ff', 0.25);
+      person(c, s * 0.1, -s * 0.72, s * 0.26, { woman: 1, skin: '#e8d4f0', hair: '#ff3aa8', hairLong: 1, outfit: '#5a1a8a', crown: 1, cape: '#2a0a4a', eyesGlow: 1 });
+      // disco con luci
+      c.beginPath(); c.ellipse(0, s * 0.1, s * 2.4, s * 0.55, 0, 0, TAU); fs(c, lg(c, 0, -s * 0.4, 0, s * 0.7, ['#6a4a98', '#3a2468', '#1a0c38']), 5.4);
+      c.beginPath(); c.ellipse(0, s * 0.08, s * 2.4, s * 0.55, 0, Math.PI * 1.05, Math.PI * 1.95); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.6)'; c.stroke();
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (0.08 + i * 0.105); const x = Math.cos(a + Math.PI) * s * 2.0, y = s * 0.12 + Math.sin(a) * s * 0.3; const on = (i + Math.floor(t * 4)) % 2; c.beginPath(); c.arc(x, y, s * 0.07, 0, TAU); fs(c, on ? '#ffd34f' : '#ff7ac8', 2.2); }
+      // cannoni al plasma sul bordo
+      for (const x of [-1.5, 0.9]) { c.save(); c.translate(s * x, -s * 0.05); c.rotate(-0.5 - wind * 0.2); c.beginPath(); c.rect(0, -s * 0.08, s * 0.7 - (e.state === 'recover' ? 8 : 0), s * 0.16); fs(c, '#8a60c8', 3); c.restore(); }
+      c.beginPath(); c.ellipse(0, s * 0.62, s * 0.8, s * 0.18, 0, 0, TAU); fs(c, '#ff7ac8', 2.6);
     },
     ship(c, e, t) {
       const s = e.size, P = e.pal, wind = e.state === 'wind' ? 1 - e.wt / e.windDur : 0;

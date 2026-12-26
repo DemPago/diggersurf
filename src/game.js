@@ -706,8 +706,8 @@
     $('progress').firstElementChild.style.width = Math.min(100, (G.sunk / G.world.goal) * 100) + '%';
     $('plabel').textContent = 'Nemici ' + Math.min(G.sunk, G.world.goal) + '/' + G.world.goal + (G.world.boss ? ' · poi il Boss' : ' · poi la Gemma');
     $('progress').classList.toggle('hidden', G.state === 'menu' || !!G.boss || G.bossDone);
-    $('goalnote').textContent = P.power > 0 ? 'SUPER GELO! ' + Math.ceil(P.power) : G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Sconfiggi la ' + G.boss.name + '!' : '';
-    $('hint').textContent = G.state === 'play' ? hintText() : '';
+    $('goalnote').textContent = P.power > 0 ? 'SUPER GELO! ' + Math.ceil(P.power) : G.items.length ? 'Prendi la Gemma Magica!' : G.boss ? 'Sconfiggi: ' + G.boss.name + '!' : '';
+    $('hint').textContent = G.state === 'play' && !G.boss ? hintText() : '';
     const bb = $('bossbar');
     if (G.boss) { bb.classList.remove('hidden'); $('bossname').textContent = G.boss.name; bb.querySelector('i').style.width = Math.max(0, (G.boss.hp / G.boss.maxHp) * 100) + '%'; }
     else bb.classList.add('hidden');
