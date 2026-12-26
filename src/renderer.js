@@ -462,7 +462,7 @@
     img = tinted('gelo_' + key, img);
     let runImg = DS.Assets.get('gelo_' + key + '_run'); if (runImg) runImg = tinted('gelo_' + key + '_run', runImg);
     const spN = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
-    const runMode = !!runImg && P.frame == null && !(P.inv > 1.2) && !(P.power > 0);
+    const runMode = !!runImg && P.frame == null && !(P.inv > 1.2);   // anche da super: ciclo di nuoto/corsa + alone dorato (finché non ci sono sprite super dedicati)
     P._rm = runMode;
     if (runMode) { key += '_run'; img = runImg; }
     const cw = img.width / 4, ch = img.height / 3, lvl = P.lvl || 1;
