@@ -863,7 +863,7 @@
     G = { mode: 'fox', state: 'play', world: def, fi: i, t: 0, score: 0, fox: (def.type === 'car' ? DS.Car : DS.Fox).init(def, { god: GOD, auto: AUTO }) };
     hudKey = '';
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
-    A.drone(52, 0.6); banner(def.name, def.type === 'car' ? 'Hai 30 secondi: distruggi l\'auto!' : 'Resta nell\'ombra, evita torrette e coni di vista: arriva alla bandiera!');
+    A.drone(52, 0.6); if (def.type !== 'car') banner(def.name, 'Resta nell\'ombra, evita torrette e coni di vista: arriva alla bandiera!');
     const sim = Number(Q.get('sim')) || 0; for (let k = 0; k < sim * 60 && (G.fox.state === 'play' || G.fox.state === 'ready'); k++) foxMod().update(G, 1 / 60, keys, foxApi);
   }
   const foxApi = { get VW() { return VW; }, end(won, F) {
