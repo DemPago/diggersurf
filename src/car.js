@@ -5,7 +5,7 @@
   const DS = (window.DS = window.DS || {});
   const A = DS.Audio;
   const OL = '#1c1530', TAU = Math.PI * 2, GROUND = 560;
-  const K = 1.3, HALF = 205 * K, PUSH = 224 * K, REACH = 250 * K;       // scala dell'auto e sue misure di contatto
+  const K = 1.3, HALF = 215, PUSH = 238, REACH = 262;       // scala dell'auto e sue misure di contatto
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -25,7 +25,7 @@
   function debris(F, x, y, n, col, big) { for (let i = 0; i < n; i++) F.parts.push({ x, y, vx: rnd(-1, 1) * (big ? 560 : 360), vy: -rnd(140, big ? 700 : 460), life: rnd(0.9, 1.7), r: rnd(3, big ? 15 : 8), col, g: 1500, rot: rnd(0, 6), vr: rnd(-12, 12), sq: Math.random() < 0.65 }); }
   function spark(F, x, y, n) { for (let i = 0; i < n; i++) F.parts.push({ x, y, vx: rnd(-1, 1) * 460, vy: rnd(-1, 0.3) * 460, life: rnd(0.15, 0.42), r: rnd(1.5, 3.6), col: '#ffe38a', g: 600, glow: true }); }
   function smoke(F, x, y, col) { F.parts.push({ x, y, vx: rnd(-25, 25), vy: -rnd(60, 150), life: rnd(0.8, 1.5), r: rnd(9, 22), col, grow: 22 }); }
-  const carTop = (F) => GROUND - (F.hoodGone ? 106 : 132) * K * (1 - 0.18 * clamp((1 - F.hp / F.max - 0.5) * 2, 0, 1) - 0.02 * F.bn);
+  const carTop = (F) => GROUND - (F.hoodGone ? 150 : 172) * (1 - 0.18 * clamp((1 - F.hp / F.max - 0.5) * 2, 0, 1) - 0.02 * F.bn);
 
   /* ------------------------------------------------------------ colpi */
   function hit(G, F, api, dmg, kind) {
@@ -172,7 +172,22 @@
     c.strokeStyle = '#cdb98a'; c.lineWidth = 6; c.beginPath(); c.moveTo(VW * 0.08, 486); c.quadraticCurveTo(VW * 0.5, 540, VW * 0.93, 486); c.stroke();
   }
 
+  // auto disegnata (foglio 4x3 di 12 stadi di danno, dal nuovo all'accartocciato)
+  function drawCarSprite(c, F, cx) {
+    const img = DS.Assets.get('car'), bbs = DS.SPR && DS.SPR.car;
+    if (!img || !bbs) return false;
+    const d = clamp(1 - F.hp / F.max, 0, 1), fr = Math.min(11, Math.floor(d * 12)), b = bbs[fr];
+    const cw = img.width / 4, ch = img.height / 3, sq = 1 - 0.025 * F.bn, W = 430, k = W / (bbs[0][2] - bbs[0][0]);
+    c.save(); c.translate(cx + F.rk + rnd(-1, 1) * F.shake * 0.4, GROUND);
+    c.fillStyle = 'rgba(30,20,50,0.4)'; c.beginPath(); c.ellipse(0, 8, 250, 20, 0, 0, TAU); c.fill();
+    c.scale(1, sq);
+    c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - ((b[0] + b[2]) / 2 - cw / 2)) * k, (-ch / 2 - (b[3] - ch / 2)) * k + 6, cw * k, ch * k);
+    c.restore();
+    if (d > 0.8) glow(c, cx, GROUND - 130, 190, 'rgba(255,140,40,1)', 0.35 + 0.1 * Math.sin(F.t * 20));
+    return true;
+  }
   function drawCar(c, F, cx) {
+    if (drawCarSprite(c, F, cx)) return;
     const d = 1 - F.hp / F.max, sq = 1 - 0.18 * clamp((d - 0.5) * 2, 0, 1) - 0.025 * F.bn;
     const PUR = ['#d6a2ff', '#8a48e0', '#4a1f92'], DARK = '#2a1260';
     c.save(); c.translate(cx + F.rk + rnd(-1, 1) * F.shake * 0.4, GROUND);
