@@ -429,7 +429,7 @@
     let key = form + '_' + (L.gender === 'f' ? 'f' : 'm'), img = DS.Assets.get('gelo_' + key); const po = POSES[form];
     if (!img || !po) return false;
     const runImg = DS.Assets.get('gelo_' + key + '_run'), spN = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
-    const runMode = !!runImg && P.frame == null && !(P.inv > 1.2) && !(P.power > 0) && !P.dive && !(P.boostT > 0) && (P._rm ? spN > 0.1 : spN > 0.2);
+    const runMode = !!runImg && P.frame == null && !(P.inv > 1.2) && !(P.power > 0);
     P._rm = runMode;
     if (runMode) { key += '_run'; img = runImg; }
     const cw = img.width / 4, ch = img.height / 3, lvl = P.lvl || 1;
@@ -437,7 +437,7 @@
     P._sp = (P._sp == null ? spNow : P._sp + (spNow - P._sp) * 0.12);        // velocità "morbida": niente cambi bruschi idle/nuoto
     const sp = P._sp;
     let ft, still = false;
-    if (runMode) ft = Math.floor(t * (9 + spN * 8)) % 6;
+    if (runMode) ft = Math.floor(t * (P.dive || P.boostT > 0 ? 16 : spN > 0.1 ? 9 + spN * 8 : (form === 'bird' || form === 'dragon') ? 7 : 5)) % 6;
     else if (P.frame != null) { ft = P.frame; still = true; }
     else if (P.inv > 1.2) { ft = 6; still = true; }
     else if (P.power > 0) { ft = 9; still = true; }
