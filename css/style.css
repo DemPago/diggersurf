@@ -47,6 +47,11 @@ canvas#c{position:fixed;inset:0;display:block;cursor:crosshair}
 #endtext{margin:0;font-size:clamp(16px,2.4vw,24px);line-height:1.5;text-shadow:0 2px 0 var(--ink)}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 
+#tabs{display:flex;gap:10px;justify-content:center;margin:6px 0 2px}
+.tab{pointer-events:auto;cursor:pointer;font:800 17px "Trebuchet MS",sans-serif;color:#fff;padding:9px 20px;border-radius:999px;border:3px solid var(--ink);background:rgba(20,16,48,.55);box-shadow:0 3px 0 var(--ink)}
+.tab.on{background:linear-gradient(160deg,#ffd34f,#e8761f);color:#2a1a0a}
+#tabh{margin:6px 0 0;font-size:15px;font-weight:700;color:#ffe9b0;text-shadow:0 2px 0 var(--ink);text-align:center}
+.sub{flex-basis:100%;text-align:center;font-weight:900;font-size:16px;color:#ffe38a;text-shadow:0 2px 0 var(--ink);margin:6px 0 -4px}
 #worlds{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:10px 0}
 .w{pointer-events:auto;width:200px;padding:14px 14px 12px;border-radius:18px;border:3px solid var(--ink);color:#fff;text-align:left;cursor:pointer;
   box-shadow:0 6px 0 var(--ink);transition:transform .12s,filter .12s;font-family:inherit}
@@ -95,3 +100,7 @@ button{font-family:inherit}
 .opt{pointer-events:auto;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#3a4a7a;color:#fff;font-weight:800;cursor:pointer}
 .opt.on{background:#ffd34f;color:var(--ink)}
 #cdone{pointer-events:auto;margin-top:8px}
+#menu{overflow-y:auto;justify-content:flex-start}
+#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
+#worlds .w.fox{width:152px;padding:12px 12px 10px}
+#worlds .w.fox b{font-size:19px}

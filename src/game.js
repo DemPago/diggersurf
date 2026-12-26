@@ -801,32 +801,38 @@
     else bb.classList.add('hidden');
   }
 
+  let menuTab = Q.get('tab') === '1' ? 1 : 0;                                        // 0 = Il viaggio di Gelo, 1 = Bonus track
+  $('tab0').addEventListener('click', () => { menuTab = 0; buildMenu(); });
+  $('tab1').addEventListener('click', () => { menuTab = 1; buildMenu(); });
   function buildMenu() {
     const box = $('worlds'); box.innerHTML = '';
-    if (save.run && DS.WORLDS[save.run.wi]) {
+    $('tab0').classList.toggle('on', menuTab === 0); $('tab1').classList.toggle('on', menuTab === 1);
+    $('tabh').textContent = menuTab === 0 ? 'La storia principale: i 7 mondi e le 7 Gemme' : 'Bonus track: Gelo si diverte con le auto e i soldati';
+    if (menuTab === 0 && save.run && DS.WORLDS[save.run.wi]) {
       const r = save.run, w = DS.WORLDS[r.wi], b = document.createElement('button');
       let lv = 1; DS.LEVELS.forEach((th, i) => { if (r.xp >= th) lv = i + 1; });
       b.className = 'w'; b.style.background = 'linear-gradient(160deg,#ffd34f -20%,#e8761f 100%)';
       b.innerHTML = '<b>▶ Continua</b><small>' + w.name + ' · livello ' + lv + ' · nemici ' + r.sunk + '/' + w.goal + '</small><em>Punteggio ' + r.score + '</em>';
-      b.addEventListener('click', () => { A.unlock(); startGame(r.wi, r); });
+      b.addEventListener('click', () => { A.unlock(); menuTab = 0; startGame(r.wi, r); });
       box.appendChild(b);
     }
-    DS.WORLDS.forEach((w, i) => {
+    if (menuTab === 0) DS.WORLDS.forEach((w, i) => {
       const unlocked = Q.get('unlock') === '1' || i === 0 || save.gems.includes(DS.WORLDS[i - 1].id);
       const b = document.createElement('button');
       b.className = 'w'; b.disabled = !unlocked;
       b.style.background = 'linear-gradient(160deg,' + w.sky[1] + ' -20%,' + w.med[1] + ' 70%,' + w.med[3] + ')';
       b.innerHTML = '<b>' + w.name + '</b><small>' + (unlocked ? w.tagline : 'Prendi la gemma del mondo precedente per sbloccarlo.') + '</small>' +
         '<em>' + (save.gems.includes(w.id) ? '◆ Gemma · ' : '') + (save.best[w.id] ? 'Record ' + save.best[w.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
-      b.addEventListener('click', () => { A.unlock(); startGame(i); });
+      b.addEventListener('click', () => { A.unlock(); menuTab = 0; startGame(i); });
       box.appendChild(b);
     });
-    DS.FOXES.forEach((f, i) => {
+    if (menuTab === 1) DS.FOXES.forEach((f, i) => {
+      if (i === 0 || (f.type === 'car') !== (DS.FOXES[i - 1].type === 'car')) { const h = document.createElement('div'); h.className = 'sub'; h.textContent = f.type === 'car' ? 'Demolizione di veicoli' : 'Gelo furtivo: infiltrati tra i soldati'; box.appendChild(h); }
       const unlocked = Q.get('unlock') === '1' || (f.after ? save.gems.includes(f.after) : !!(save.foxWon && save.foxWon[f.afterFox]));
       const b = document.createElement('button');
       b.className = 'w fox'; b.disabled = !unlocked;
       b.innerHTML = '<b>' + (f.type === 'car' ? '🚗 ' : '🦊 ') + f.name + '</b><small>' + (unlocked ? f.tagline : (f.after ? 'Si sblocca con la gemma del mondo ' + DS.WORLDS.find((w) => w.id === f.after).name + '.' : 'Si sblocca demolendo il veicolo precedente.')) + '</small><em>' + (save.fox && save.fox[f.id] ? 'Record ' + save.fox[f.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
-      b.addEventListener('click', () => { A.unlock(); startFox(i); });
+      b.addEventListener('click', () => { A.unlock(); menuTab = 1; startFox(i); });
       box.appendChild(b);
     });
   }
@@ -963,7 +969,7 @@
   /* ------------------------------------------------------------ avvio */
   DS.Assets.ready.then(() => {
     showMenu();
-    if (Q.get('world') === null && Q.get('fox') === null && Q.get('custom') === null) { if (!save.intro) showStory(0); else if (!save.look) openCustom(); }
+    if (Q.get('world') === null && Q.get('fox') === null && Q.get('custom') === null && Q.get('tab') === null) { if (!save.intro) showStory(0); else if (!save.look) openCustom(); }
     if (Q.get('fox') !== null) startFox(Number(Q.get('fox')));
     if (Q.get('custom') === '1') { const lk = (Q.get('lk') || '').split(','); if (lk.length === 4) { look = { body: +lk[0], acc: +lk[1], eye: +lk[2], gender: lk[3] }; } if (Q.get('pf')) prevForm = Q.get('pf'); if (Q.get('pl')) prevLvl = +Q.get('pl'); openCustom(); }
     const qw = Q.get('world');
