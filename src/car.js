@@ -18,18 +18,25 @@
     camion: { key: 'veh_camion', spr: 'veh_camion', name: 'CAMION', art: 'o', hp: 440, time: 33, roof: 0.85, labels: ['PARABREZZA!', 'FARI!', 'PARAURTI!', 'TELONE!', 'PORTIERA!', 'RUOTA!'], col: ['#c8362a', '#d8c9a0', '#5a5e66'] },
     elicottero: { key: 'veh_elicottero', spr: 'veh_elicottero', name: 'ELICOTTERO', art: 'o', hp: 400, time: 33, roof: 0.7, labels: ['FINESTRINO!', 'FARO!', 'CODA!', 'ROTORE!', 'PORTA!', 'PATTINO!'], col: ['#5a7a3a', '#8aa860', '#2a3a1a'] },
     carro: { key: 'veh_carro', spr: 'veh_carro', name: 'CARRO ARMATO', art: 'o', hp: 560, time: 38, roof: 0.8, labels: ['ANTENNA!', 'FARO!', 'PARAFANGO!', 'CANNONE!', 'SPORTELLO!', 'CINGOLO!'], col: ['#4a6a3a', '#7a9a5a', '#2a3a22'] },
+    pietra: { key: 'veh_pietra', spr: 'veh_pietra', name: 'AUTO DI PIETRA', art: 'a', hp: 210, time: 30, roof: 0.75, labels: ['TENDA!', 'TRONCO!', 'PARAURTI DI PIETRA!', 'SEDILE!', 'TRAVE!', 'RUOTA DI PIETRA!'], col: ['#c8c8c0', '#8a5a2a', '#5a3a1a'] },
+    berlina: { key: 'veh_berlina', spr: 'veh_berlina', name: 'BERLINA ROSA', art: 'a', hp: 300, time: 30, roof: 0.85, labels: L_CAR, col: ['#e060a8', '#ff9ad0', '#7a1a54'] },
+    supercar: { key: 'veh_supercar', spr: 'veh_supercar', name: 'SUPERCAR', art: 'a', hp: 380, time: 30, roof: 0.85, labels: L_CAR, col: ['#e02a2a', '#ff7a6a', '#6a0a0a'] },
+    robot: { key: 'veh_robot', spr: 'veh_robot', name: 'ROBOT D\'ACCIAIO', art: 'o', hp: 620, time: 30, roof: 0.8, labels: ['OCCHIO!', 'CANNONE!', 'ANTENNA!', 'CORAZZA!', 'ALTRO CANNONE!', 'CINGOLO!'], col: ['#aab4c0', '#e8e8f0', '#4a5260'] },
     yaris: { key: 'veh_yaris', spr: 'veh_yaris', name: 'YARIS', art: 'a', hp: 420, time: 32, roof: 0.85, labels: L_CAR, col: ['#9aaabc', '#d0dae6', '#58687a'] },
   };
-  const ORDER = [['purple', 'Rompi la macchina', 'Quadro bonus: demolisci l\'auto viola in 30 secondi!'], ['ape', 'Ape Car', 'Piccola ma tosta: demolisci l\'Ape!'], ['ibiza', 'Ibiza', 'La utilitaria rossa: più danni, più fuoco.'],
-    ['camion', 'Camion', 'Un bestione col telone: servono più colpi.'], ['elicottero', 'Elicottero', 'Atterrato per sbaglio: abbattilo a pugni!'], ['carro', 'Carro armato', 'Corazzato e duro: il quadro più lungo.'], ['yaris', 'Yaris (finale)', 'L\'ultima sfida: la Yaris!']];
-  ORDER.forEach((o, i) => DS.FOXES.push(Object.assign({ id: 'car' + (i + 1), type: 'car', name: o[1], tagline: o[2], veh: o[0] }, i === 0 ? { after: 'vulcano' } : { afterFox: 'car' + i })));
+  // ordine dei quadri: ognuno si sblocca vincendo il precedente; la Yaris è l'ultimo. Gli id restano legati al veicolo (record salvati).
+  const ORDER = [['purple', 'car1', 'Rompi la macchina', 'Quadro bonus: demolisci l\'auto viola!'], ['pietra', 'car8', 'Auto di pietra', 'Dalla preistoria: legno, tela e un bel masso.'], ['ape', 'car2', 'Ape Car', 'Piccola ma tosta: demolisci l\'Ape!'],
+    ['berlina', 'car9', 'Berlina rosa', 'Una vecchia berlina: più lamiera da piegare.'], ['ibiza', 'car3', 'Ibiza', 'La utilitaria rossa: più danni, più fuoco.'], ['supercar', 'car10', 'Supercar', 'Veloce e costosa: fatela a pezzi.'],
+    ['camion', 'car4', 'Camion', 'Un bestione col telone: servono più colpi.'], ['elicottero', 'car5', 'Elicottero', 'Atterrato per sbaglio: abbattilo a pugni!'], ['carro', 'car6', 'Carro armato', 'Corazzato e duro.'],
+    ['robot', 'car11', 'Robot d\'acciaio', 'Un occhio, due cannoni e tanta corazza.'], ['yaris', 'car7', 'Yaris (finale)', 'L\'ultima sfida: la Yaris!']];
+  ORDER.forEach((o, i) => DS.FOXES.push(Object.assign({ id: o[1], type: 'car', name: o[2], tagline: o[3], veh: o[0] }, i === 0 ? { after: 'vulcano' } : { afterFox: ORDER[i - 1][1] })));
 
   function init(def, opt) {
     const v = VEH[def.veh || 'purple'], bb = DS.SPR && DS.SPR[v.spr], W = bb ? (bb[0][2] - bb[0][0]) * K * (DS.Assets.get(v.key) ? 1 : 0) || 430 : 430, H = bb ? (bb[0][3] - bb[0][1]) * K : 286;
     return {
       veh: v, half: W / 2, push: W / 2 + 23, reach: W / 2 + 47, H, roofH: v.roof * H,
       en: 100, shoot: 0, orbs: [], cHeld: false,
-      def, auto: !!(opt && opt.auto), t: 0, state: 'ready', ready: 1.8, time: v.time, hp: v.hp, max: v.hp, x: 200, y: GROUND, vy: 0, on: true, onCar: false, face: 1, vx: 0,
+      def, auto: !!(opt && opt.auto), t: 0, state: 'ready', ready: 1.8, time: (opt && opt.time) || 30, startT: (opt && opt.time) || 30, carry: (opt && opt.carry) || 0, hp: v.hp, max: v.hp, x: 200, y: GROUND, vy: 0, on: true, onCar: false, face: 1, vx: 0,
       atk: 0, atkT: 0, atkType: 0, cool: 0, combo: 0, comboT: 0, best: 0, meter: 0, hits: [], parts: [], texts: [], bursts: [], shake: 0, flash: 0, hitstop: 0, slow: 0,
       rk: 0, rv: 0, bn: 0, lit: 0, spaceHeld: false, xHeld: false, jumpHeld: false, endT: 0, hitsN: 0, koT: 0,
       glassGone: false, lightsGone: false, doorGone: false, hoodGone: false, wheelGone: false, bumperGone: false, botT: 0, botJump: 0, botJumpNow: 0,
@@ -86,6 +93,7 @@
     F.rv += (-F.rk * 260 - F.rv * 7) * dt; F.rk += F.rv * dt;
     if (F.hitstop > 0) { F.hitstop -= real; return; }
     F.t += dt; G.t = F.t; DS.Fox.orbTick(F, dt);
+    if (F.state === 'ready' && F.carry > 0 && !F.carryShown) { F.carryShown = true; text(F, cx, GROUND - 330, '+' + F.carry + ' s avanzati!', '#9ae8ff', 40); }
     if (F.state === 'ready') { F.ready -= dt; if (F.ready <= 0) { F.state = 'play'; A.sfx('level'); } }
     const f = 1 - F.hp / F.max, top = carTop(F);
     if (f > 0.45 && Math.random() < dt * (8 + f * 28)) smoke(F, cx + rnd(-0.42, 0.42) * F.half, top + 20, f > 0.75 ? 'rgba(30,24,36,0.65)' : 'rgba(170,170,180,0.55)');
@@ -389,7 +397,7 @@
   function hud(G, $) {
     const F = G.fox;
     $('hearts').innerHTML = ''; $('score').textContent = ''; $('progress').classList.add('hidden'); $('goalnote').textContent = '';
-    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta · SU di nuovo in aria: DOPPIO SALTO · SPAZIO: pugni e calci · X: mossa speciale a barra piena · C: palla di energia' : '';
+    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU due volte: doppio salto · SPAZIO: pugni e calci · X: mossa speciale · C: palla di energia' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none'; $('bossbar').classList.add('hidden');
   }
 

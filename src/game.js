@@ -62,11 +62,12 @@
     G = {
       wi, world: w, state, hearts: [], heartT: 8, mines: [], mineT: 0, minions: [], pellets: [], pelT: 0, pelInit: false, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
       hitstop: 0, flash: 0, white: 0, shake: 0, enemies: [], food: [], projs: [], parts: [], texts: [], items: [],
-      spawnT: 0.5, hazT: 3, boss: null, bossDone: false, autoT: 0, autoAct: 0, ambT: 0, endT: 0,
+      spawnT: 0.5, hazT: 3, deepT: 14, boss: null, bossDone: false, autoT: 0, autoAct: 0, ambT: 0, endT: 0,
       cam: { x: 0, y: -40 },
       P: { x: 0, y: 320, vx: 0, vy: 0, hp: 5, maxHp: 5, lvl: 1, shield: 0, power: 0, en: 100, inv: 0, boostT: 0, dive: false, air: false, airT: 0, face: 1, ang: 0, sq: 0, r: 22, scale: 1, trail: [], trT: 0 },
     };
     if (state !== 'menu') {
+      G.xp = (save.hero && save.hero.xp) || 0; applyStats(true);
       for (let i = 0; i < 34; i++) spawnFood(true);
       spawnBoat(true); spawnBoat(true);
     }
@@ -133,6 +134,19 @@
   function debris(x, y, n, col) { for (let i = 0; i < n; i++) part('debris', x, y, rnd(-1, 1) * 380, rnd(-1, 1) * 380, rnd(0.5, 0.9), rnd(5, 11), { grav: 300, col, drag: 2 }); }
 
   /* ------------------------------------------------------------ cibo */
+  /* cuori e armatura crescono coi livelli e restano da un mondo all'altro (save.hero) */
+  const hpFor = (lv) => Math.min(10, 4 + lv), shieldFor = (lv) => (lv >= 9 ? 5 : lv >= 6 ? 4 : lv >= 3 ? 3 : 0);
+  function applyStats(full) {
+    const P = G.P; let lv = 1; DS.LEVELS.forEach((th, i) => { if (G.xp >= th) lv = i + 1; });
+    G.lvl = lv; P.lvl = lv; P.maxHp = hpFor(lv); P.hp = full ? P.maxHp : Math.min(P.hp, P.maxHp);
+    P.shieldMax = shieldFor(lv); P.shield = P.shieldMax;
+    P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45)); P.r = 22 * P.scale;
+  }
+  // nemici del sottosuolo: un mezzo per mondo (sottomarini in acqua, mezzi cingolati sul fondale)
+  const DEEP = {
+    abisso: { hp: 46, speed: 55, shot: 'torp', tf: 0, sp: 430 }, cristalli: { hp: 56, speed: 60, shot: 'twin', tf: 1, sp: 440 }, nucleo: { hp: 64, speed: 80, shot: 'burst', tf: 3 }, cielo: { hp: 52, speed: 65, shot: 'home', tf: 0, sp: 380 },
+    dune: { hp: 60, speed: 48, ground: true, shot: 'shell', tf: 1 }, vulcano: { hp: 70, speed: 44, ground: true, shot: 'shell', tf: 2 }, foresta: { hp: 64, speed: 50, ground: true, shot: 'saw', tf: 0 },
+  };
   const FOOD_SIZE = [15, 23, 35], FOOD_XP = [1, 2, 4];
   function spawnFood(initial, nearX, nearY) {
     const P = G.P, w = G.world;
@@ -183,12 +197,12 @@
     let lv = 1; DS.LEVELS.forEach((th, i) => { if (G.xp >= th) lv = i + 1; });
     if (lv > G.lvl) levelUp(lv);
   }
-  const GEAR_MSG = { 2: 'ELMO CON SPUNTONI!', 3: 'ARMATURA! (para 3 colpi)', 4: 'SPUNTONI GRANDI! Armatura riparata', 5: 'CORONA D\'ORO! Armatura riparata' };
+  const GEAR_MSG = { 2: 'ELMO CON SPUNTONI! +1 cuore', 3: 'ARMATURA! (para 3 colpi)', 4: 'SPUNTONI GRANDI! Armatura riparata', 5: 'CORONA D\'ORO! Armatura riparata', 6: 'ARMATURA +1 SCUDO! Cuori al massimo', 7: 'Sempre piu forte!', 8: 'Quasi leggenda!', 9: 'ARMATURA MASSIMA: 5 scudi!', 10: 'GELO LEGGENDARIO!' };
   function levelUp(lv) {
     const P = G.P;
-    G.lvl = lv; P.lvl = lv;
-    if (lv >= 3) P.shield = 3;                           // ogni livello ripara l'armatura
-    P.hp = Math.min(P.maxHp, P.hp + 1); P.en = 100;
+    G.lvl = lv; P.lvl = lv; P.maxHp = hpFor(lv); P.shieldMax = shieldFor(lv);
+    if (lv >= 3) P.shield = P.shieldMax;                 // ogni livello ripara l'armatura
+    P.hp = Math.min(P.maxHp, P.hp + 2); P.en = 100;
     text(P.x, P.y - 80 * P.scale, 'LIVELLO ' + lv + '!', '#ffe38a', 46);
     text(P.x, P.y - 40 * P.scale, GEAR_MSG[lv] || '', '#cfe8ff', 26);
     part('ring', P.x, P.y, 0, 0, 0.8, 240, { front: true });
@@ -199,7 +213,7 @@
   /* ------------------------------------------------------------ nemici: barche e pericoli */
   function makeEnemy(def, x, y, o) {
     o = o || {};
-    const k = o.k || 1, hp = Math.round(def.hp * (1 + (k - 1) * 0.7)), boss = !!o.boss, size = def.size * k;
+    const k = o.k || 1, boss = !!o.boss, hp = Math.round(def.hp * (1 + (k - 1) * 0.7) * (1 + (boss ? 0.1 : 0.06) * (G.lvl - 1))), size = def.size * k;
     return {
       id: nextId++, def, kind: def.kind, boss, surface: !!o.surface, hazard: !!o.hazard, x, y, vx: 0, vy: 0, hop: 0,
       hp, maxHp: hp, lag: hp, lagT: 0, armor: def.armor, size,
@@ -224,6 +238,43 @@
     const side = Math.random() < 0.5 ? -1 : 1;
     const e = makeEnemy(h, P.x + side * rnd(800, 1400), rnd(h.depth[0], h.depth[1]), { hazard: true, k: kScale() });
     e.baseY = e.y; G.enemies.push(e);
+  }
+  function spawnDeep() {
+    const dd = DEEP[G.world.id], P = G.P, side = Math.random() < 0.5 ? -1 : 1;
+    const e = makeEnemy({ kind: 'deep', hp: dd.hp, armor: 0, size: 58, atk: 'deep', speed: dd.speed }, P.x + side * (Q.get('deep') === 'near' ? 480 : rnd(900, 1300)), 0, { hazard: true, k: kScale() });
+    e.deep = true; e.dd = dd; e.r = e.size * 0.95; e.topArmor = 2600; e.dir = -side; e.face = -side; e.cool = rnd(1.2, 2.2);
+    e.y = dd.ground ? FLOOR - e.size * 0.72 : clamp(P.y + rnd(-250, 250), 520, FLOOR - 260); e.baseY = e.y;
+    G.enemies.push(e); text(e.x, e.y - e.r - 30, dd.ground ? 'MEZZO CORAZZATO!' : 'SOTTOMARINO!', '#ffb08a', 26);
+  }
+  function fireDeep(e) {
+    const dd = e.dd, face = e.face;
+    if (dd.ground) {                                   // i mezzi sul fondale tirano in parabola
+      const T = clamp(Math.abs(e.tx - e.x) / 420, 0.8, 1.6), g = 420;
+      G.projs.push({ x: e.x + face * e.r * 0.6, y: e.y - e.r * 0.2, vx: (e.tx - e.x) / T, vy: (e.ty - e.y - 0.5 * g * T * T) / T, r: 15, life: 5, g, kind: 'torp', tf: dd.tf, spin: dd.shot === 'saw', deep: true, col: '#fff' });
+    } else {
+      const n = dd.shot === 'twin' ? 2 : dd.shot === 'burst' ? 3 : 1, sp = dd.shot === 'burst' ? 600 : dd.sp, base = Math.atan2(e.ty - e.y, e.tx - e.x);
+      for (let i = 0; i < n; i++) { const a = base + (n > 1 ? (i - (n - 1) / 2) * 0.17 : 0); G.projs.push({ x: e.x + Math.cos(a) * e.r, y: e.y + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 14, life: 4.5, g: 0, kind: 'torp', tf: dd.tf, deep: true, home: dd.shot === 'home', col: '#fff' }); }
+    }
+    A.sfx(dd.shot === 'burst' ? 'bang' : 'boom'); G.shake = Math.max(G.shake, 4);
+  }
+  function updateDeep(e, dt) {
+    const P = G.P, dd = e.dd, dx = P.x - e.x;
+    if (e.stun > 0) { e.stun -= dt; e.x += e.vx * dt; if (!dd.ground) e.y += e.vy * dt; const f = Math.exp(-4 * dt); e.vx *= f; e.vy *= f; return; }
+    if (e.state === 'idle') {
+      const dirx = Math.abs(dx) > 1300 ? Math.sign(dx) : e.dir;
+      e.vx = dirx * e.speed; e.x += e.vx * dt; e.face = dirx;
+      if (!dd.ground) e.y += clamp(clamp(P.y, 520, FLOOR - 260) - e.y, -1, 1) * 42 * dt;
+      if (Math.random() < dt * 0.12) e.dir = -e.dir;
+      e.cool -= dt;
+      if (e.cool <= 0 && Math.abs(dx) < 950 && P.y > DS.surfY(P.x, G.t) + 120 && G.state === 'play') { e.state = 'wind'; e.wt = e.windDur = 0.8 / Math.sqrt(diff()); e.mode = 'deep'; A.sfx('warn'); }
+    } else if (e.state === 'wind') {
+      e.wt -= dt; e.vx = 0; e.face = dx > 0 ? 1 : -1;
+      if (e.wt > e.windDur * 0.3) { e.tx = P.x + P.vx * 0.35; e.ty = P.y + P.vy * 0.3; }
+      if (e.wt <= 0) { fireDeep(e); e.state = 'recover'; e.rt = 0.9; }
+    } else if (e.state === 'recover') {
+      e.rt -= dt; e.vx = 0;
+      if (e.rt <= 0) { e.state = 'idle'; e.cool = rnd(2.4, 3.8) / diff(); }
+    } else e.state = 'idle';
   }
   function spawnBoss() {
     const b = G.world.boss, P = G.P;
@@ -315,7 +366,7 @@
     const P = G.P;
     if (P.inv > 0 || G.state !== 'play' || P.power > 0) return;
     if (G.lvl <= 1) return hurt(1, fx, fy);
-    G.lvl--; P.lvl = G.lvl; G.xp = DS.LEVELS[G.lvl - 1]; P.shield = G.lvl >= 3 ? P.shield : 0;
+    G.lvl--; P.lvl = G.lvl; G.xp = DS.LEVELS[G.lvl - 1]; P.maxHp = hpFor(G.lvl); P.hp = Math.min(P.hp, P.maxHp); P.shieldMax = shieldFor(G.lvl); P.shield = Math.min(P.shield, P.shieldMax);
     P.inv = 1.6; G.flash = 0.4; G.shake = 18; G.hitstop = 0.08; G.combo = 0;
     text(P.x, P.y - 90 * P.scale, 'DEVOLUZIONE!', '#d9a6ff', 52); text(P.x, P.y - 50 * P.scale, 'Livello ' + G.lvl, '#fff', 28);
     part('ring', P.x, P.y, 0, 0, 0.8, 260, { front: true });
@@ -381,6 +432,7 @@
     e.t += dt; e.cd -= dt; e.hitT -= dt;
     if (e.lag > e.hp) { e.lagT -= dt; if (e.lagT <= 0) e.lag = Math.max(e.hp, e.lag - e.maxHp * 0.7 * dt); } else e.lag = e.hp;
     if (e.hp / e.maxHp < 0.35) { e.smokeT -= dt; if (e.smokeT <= 0) { e.smokeT = 0.14; part('smoke', e.x + rnd(-e.r, e.r) * 0.6, e.y - e.r * 0.6, rnd(-20, 20), -rnd(40, 90), 0.9, rnd(8, 16)); } }
+    if (e.deep) return updateDeep(e, dt);
     if (e.hazard) return updateHazard(e, dt);
     const dx = P.x - e.x, d = Math.hypot(dx, P.y - e.y) || 1;
     e.hop *= Math.exp(-6 * dt);
@@ -458,14 +510,15 @@
   function ram(e, speedRaw) {
     const P = G.P;
     const speed = speedRaw * (1 + 0.1 * (G.lvl - 1)) * (G.P.power > 0 ? 1.6 : 1);       // l'elmo con spuntoni rende più forti gli urti
-    if (e.armor > 0 && speed < e.armor) {
+    const armor = e.topArmor && P.y < e.y - e.r * 0.3 ? e.topArmor : e.armor;      // i mezzi del sottosuolo sono corazzati sopra: colpiscili di lato o da sotto
+    if (armor > 0 && speed < armor) {
       // CLINK! troppo piano: rimbalzo
       const a = Math.atan2(P.y - e.y, P.x - e.x), sp = Math.max(260, speed * 0.55);
       P.vx = Math.cos(a) * sp; P.vy = Math.sin(a) * sp; P.dive = false; e.cd = 0.35;
       for (let i = 0; i < 9; i++) part('spark', (P.x + e.x) / 2, (P.y + e.y) / 2, rnd(-1, 1) * 420, rnd(-1, 1) * 420, 0.35, 2.4);
       text((P.x + e.x) / 2, (P.y + e.y) / 2 - 30, 'CLINK!', '#cfe3ff', 34);
       A.sfx('clink'); G.shake = Math.max(G.shake, 7); G.hitstop = 0.035;
-      if (e.hazard) hurt(1, e.x, e.y);
+      if (e.hazard && !e.deep) hurt(1, e.x, e.y);
       return;
     }
     const mult = (1 + Math.min(G.combo, 10) * 0.08) * dmgMult();
@@ -485,7 +538,7 @@
   }
 
   function kill(e) {
-    const gain = Math.round((e.boss ? 2000 : e.hazard ? 60 : 120) * (1 + Math.min(G.combo, 10) * 0.1));
+    const gain = Math.round((e.boss ? 2000 : e.deep ? 220 : e.hazard ? 60 : 120) * (1 + Math.min(G.combo, 10) * 0.1));
     G.score += gain;
     text(e.x, e.y - e.r, '+' + gain, '#ffe38a', e.boss ? 46 : 30);
     debris(e.x, e.y, e.boss ? 44 : 16, e.surface ? G.world.boatPal.hull : G.world.accent);
@@ -493,7 +546,8 @@
     if (e.surface) splash(e.x, DS.surfY(e.x, G.t), e.boss ? 40 : 18, e.boss ? 2 : 1.2);
     part('ring', e.x, e.y, 0, 0, 0.6, e.r * 3, { front: true });
     A.sfx('kill'); G.P.en = Math.min(100, G.P.en + 25);
-    if (!e.boss) { const xp = e.hazard ? 6 : e.armor > 0 ? 14 : 9; text(e.x, e.y - e.r - 34, '+' + xp + ' EXP', '#9bffb0', 22); gainXp(xp); }
+    if (!e.boss) { const xp = e.deep ? 18 : e.hazard ? 6 : e.armor > 0 ? 14 : 9; text(e.x, e.y - e.r - 34, '+' + xp + ' EXP', '#9bffb0', 22); gainXp(xp); }
+    if (e.deep && G.P.hp < G.P.maxHp) { G.P.hp++; text(G.P.x, G.P.y - 60, '+♥', '#ff8aa0', 36); }
     if (e.surface) {                                // lo scafo affondando lascia cibo
       const n = e.boss ? 12 : 3;
       for (let i = 0; i < n; i++) { spawnFood(true, e.x + rnd(-60, 60), 40 + rnd(0, 120)); const f = G.food[G.food.length - 1]; f.tier = 1; f.size = FOOD_SIZE[1]; f.xp = FOOD_XP[1]; f.col = G.world.food.cols[1]; f.vy = 160; }
@@ -528,7 +582,7 @@
     G.state = 'won'; A.sfx('gem'); A.stopDrone();
     const id = G.world.id;
     if (!save.gems.includes(id)) save.gems.push(id);
-    G.score += 1000;
+    G.score += 1000; save.hero = { xp: G.xp };
     if (G.score > (save.best[id] || 0)) save.best[id] = G.score;
     save.run = null; persist();
     const next = DS.WORLDS[G.wi + 1];
@@ -655,7 +709,9 @@
       const boats = G.enemies.filter((e) => e.surface).length;
       if (G.spawnT <= 0) { G.spawnT = 2.2 / diff(); if (!G.boss && !G.bossDone && boats < (diff() > 1.35 ? 4 : 3)) spawnBoat(false); }
       G.hazT -= dt;
-      if (G.hazT <= 0) { G.hazT = 5 / diff(); if (!G.boss && !G.bossDone && G.enemies.filter((e) => e.hazard).length < 2) spawnHazard(); }
+      if (G.hazT <= 0) { G.hazT = 5 / diff(); if (!G.boss && !G.bossDone && G.enemies.filter((e) => e.hazard && !e.deep).length < 2) spawnHazard(); }
+      G.deepT -= dt;
+      if (G.deepT <= 0) { G.deepT = 8 / diff(); if (!G.boss && !G.bossDone && G.sunk >= 2 && DEEP[w.id] && G.enemies.filter((e) => e.deep).length < (G.lvl >= 5 ? 2 : 1)) spawnDeep(); }
       if (G.sunk >= w.goal && !G.boss && !G.bossDone) { if (w.boss) spawnBoss(); else dropGem(); }
       updateFood(dt);
       updatePellets(dt);
@@ -696,12 +752,14 @@
       }
       for (const p of G.projs) {
         if (w.wind && p.kind !== 'bullet') p.vx += DS.windAt(w, G.t) * 0.4 * dt;
+        if (p.home && p.life > 2.6) { const want = Math.atan2(P.y - p.y, P.x - p.x), cur = Math.atan2(p.vy, p.vx); let da = want - cur; da = Math.atan2(Math.sin(da), Math.cos(da)); const na = cur + clamp(da, -1.5 * dt, 1.5 * dt), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp; }
         p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        if (p.deep && (p.y > FLOOR - 30 || p.y < DS.surfY(p.x, G.t) - 20)) p.life = 0;
         const sf = DS.surfY(p.x, G.t), hit = Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r;
         if (p.kind === 'ball' || p.kind === 'bomb') { if (hit || (p.vy > 0 && p.y > sf)) { p.life = 0; boom(p.x, Math.min(p.y, sf + 20), p.kind === 'bomb'); } }
         else if (hit) { p.life = 0; hurt(1, p.x - p.vx, p.y - p.vy); }
         else if (p.kind === 'bullet') { if (p.y > sf + 300) p.life = 0; }
-        else if (p.g && p.y > sf + 70) { p.life = 0; splash(p.x, sf, 4, 0.5); }
+        else if (p.g && !p.deep && p.y > sf + 70) { p.life = 0; splash(p.x, sf, 4, 0.5); }
       }
       G.projs = G.projs.filter((p) => p.life > 0);
       updateMinions(dt);
@@ -777,10 +835,10 @@
     const wt = G.world.wind ? (() => { const v = DS.windAt(G.world, G.t), n = Math.min(4, Math.round(Math.abs(v) / 90)); return n ? 'VENTO ' + (v > 0 ? '→'.repeat(n) : '←'.repeat(n)) : 'VENTO calmo'; })() : '';
     if (wt !== windTxt) { windTxt = wt; $('wind').textContent = wt; }
     const P = G.P;
-    const key = [P.hp, P.shield, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, Math.ceil(P.power), Math.floor(G.t < 22 ? G.t : 99), G.boss ? Math.round(G.boss.hp) : -1].join('|');
+    const key = [P.hp, P.maxHp, P.shield, P.shieldMax, G.score, Math.round(P.en), G.combo, G.sunk, G.xp, G.items.length, Math.ceil(P.power), Math.floor(G.t < 22 ? G.t : 99), G.boss ? Math.round(G.boss.hp) : -1].join('|');
     if (key === hudKey) return; hudKey = key;
     let h = ''; for (let i = 0; i < P.maxHp; i++) h += '<span class="' + (i < P.hp ? 'full' : 'empty') + '">♥</span>';
-    for (let i = 0; i < P.shield; i++) h += '<span class="sh">⬢</span>';
+    for (let i = 0; i < (P.shieldMax || 0); i++) h += '<span class="sh ' + (i < P.shield ? 'on' : 'off') + '">⬢</span>';
     h += '<em class="hpn">HP ' + P.hp + '/' + P.maxHp + '</em>';
     $('hearts').innerHTML = h;
     $('score').textContent = G.score;
@@ -901,9 +959,11 @@
 
   /* ------------------------------------------------------------ quadri speciali: la volpe */
   const foxMod = () => (G.fox.def.type === 'car' ? DS.Car : DS.Fox);
-  function startFox(i) {
+  // quadri dei veicoli in fila: il tempo avanzato passa al quadro dopo, ma il bonus di base cala (30 il primo)
+  const CAR_BASE = [30, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4], carIdx = (n) => n - DS.FOXES.findIndex((f) => f.type === 'car');
+  function startFox(i, opt) {
     const def = DS.FOXES[i];
-    G = { mode: 'fox', state: 'play', world: def, fi: i, t: 0, score: 0, fox: (def.type === 'car' ? DS.Car : DS.Fox).init(def, { god: GOD, auto: AUTO }) };
+    G = { mode: 'fox', state: 'play', world: def, fi: i, t: 0, score: 0, fox: (def.type === 'car' ? DS.Car : DS.Fox).init(def, Object.assign({ god: GOD, auto: AUTO }, opt)) };
     hudKey = '';
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
     A.drone(52, 0.6); if (def.type !== 'car') banner(def.name, 'Resta nell\'ombra, evita torrette e coni di vista: arriva alla bandiera!');
@@ -919,7 +979,8 @@
       const car = def.type === 'car';
       $('endtitle').textContent = car ? (won ? F.veh.name.charAt(0) + F.veh.name.slice(1).toLowerCase() + ' demolit' + F.veh.art + '!' : 'Tempo scaduto!') : won ? (F.ghost ? 'Fantasma! Mai scoperto' : 'Bandiera raggiunta!') : 'Preso dai soldati!';
       $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (best ? ' · <b>nuovo record!</b>' : '') + '<br>' + (car ? F.summary : 'Soldati pestati: ' + F.kills + ' · HP rimasti: ' + Math.max(0, F.hp) + (F.ghost ? ' · bonus fantasma +400' : ''));
-      const i = G.fi, nx = car && won && DS.FOXES[i + 1] && DS.FOXES[i + 1].type === 'car' ? i + 1 : i; endAction = () => startFox(nx); $('again').textContent = nx !== i ? 'Prossimo veicolo' : won ? 'Rigioca' : 'Riprova';
+      const i = G.fi, nx = car && won && DS.FOXES[i + 1] && DS.FOXES[i + 1].type === 'car' ? i + 1 : i; const left = Math.ceil(Math.max(0, F.time)); endAction = () => startFox(nx, !car ? undefined : nx !== i ? { time: CAR_BASE[Math.min(carIdx(nx), CAR_BASE.length - 1)] + left, carry: left } : { time: F.startT }); if (car && nx !== i) { const b = CAR_BASE[Math.min(carIdx(nx), CAR_BASE.length - 1)]; $('endtext').innerHTML += '<br>Prossimo quadro: <b>' + (b + left) + ' secondi</b> (' + b + ' + ' + left + ' avanzati)'; }
+      $('again').textContent = nx !== i ? 'Prossimo veicolo' : won ? 'Rigioca' : 'Riprova';
       $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
     }, won ? 1400 : 900);
   } };
@@ -937,15 +998,15 @@
     newGame(wi, 'play'); hudKey = '';
     if (run) {
       G.xp = run.xp; G.score = run.score; G.sunk = run.sunk; G.eaten = run.eaten;
-      let lv = 1; DS.LEVELS.forEach((th, i) => { if (G.xp >= th) lv = i + 1; });
-      G.lvl = lv; G.P.lvl = lv; G.P.shield = lv >= 3 ? 3 : 0; G.P.hp = clamp(run.hp, 1, G.P.maxHp); G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45));
+      applyStats(true); G.P.hp = clamp(run.hp, 1, G.P.maxHp);
       for (const e of G.enemies) { const k = kScale(); e.size *= k; e.r *= k; }
     } else { save.run = null; persist(); }
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
     const w = G.world; A.drone(DRONE[wi][0], DRONE[wi][1]);
     banner(w.title, w.sub);
     if (Q.get('boss') === '1') G.sunk = G.world.goal;
-    if (Q.get('lvl') !== null) { const n = Number(Q.get('lvl')); G.xp = DS.LEVELS[n - 1]; G.lvl = n; G.P.lvl = n; G.P.shield = n >= 3 ? 3 : 0; G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45)); }
+    if (Q.get('lvl') !== null) { G.xp = DS.LEVELS[Number(Q.get('lvl')) - 1]; applyStats(true); }
+    if (Q.get('deep') !== null) { G.sunk = 2; G.deepT = 0.3; }
     if (Q.get('sh') !== null) G.P.shield = Number(Q.get('sh'));
     if (Q.get('pw') !== null) G.P.power = 999;      // prova: Gelo super
     if (Q.get('py') !== null) { G.P.y = Number(Q.get('py')); G.cam.y = G.P.y * 0.82 - 40; }

@@ -1095,11 +1095,11 @@
     const c = SX, cs = SC.width;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cs, cs);
     c.translate(cs / 2, cs / 2);
-    const wsp = !e.boss && DS.worldId ? DS.Assets.get('w_' + DS.worldId + '_' + (e.hazard ? 'hazard' : e.kind)) : null;
+    const wsp = !e.boss && DS.worldId ? DS.Assets.get('w_' + DS.worldId + '_' + (e.deep ? 'deep' : e.hazard ? 'hazard' : e.kind)) : null;
     if (wsp) {                                      // sprite per mondo: striscia di 4 pose (0 base, 1 movimento, 2 attacco, 3 stordito)
       const cw = wsp.width / 4, ch = wsp.height;
-      const fr = e.stun > 0 ? 3 : e.state === 'wind' || e.state === 'attack' ? 2 : e.hitT > 0 ? 0 : Math.floor(t * (e.hazard ? 2 : 3.4) + e.id) % 2;
-      const k = (e.size * (e.hazard ? 2.3 : 3.4)) / cw;
+      const fr = e.stun > 0 ? 3 : e.deep ? (e.state === 'recover' && e.rt > 0.5 ? 2 : e.hitT > 0 ? 0 : Math.abs(e.vx) > 8 ? Math.floor(t * 5 + e.id) % 2 : 0) : e.state === 'wind' || e.state === 'attack' ? 2 : e.hitT > 0 ? 0 : Math.floor(t * (e.hazard ? 2 : 3.4) + e.id) % 2;
+      const k = (e.size * (e.deep ? 3.6 : e.hazard ? 2.3 : 3.4)) / cw;
       c.save(); if (WLEFT[DS.worldId + '_' + e.kind]) c.scale(-1, 1);
       const dy = e.hazard ? -ch * k / 2 : e.size * 0.35 - ch * k + 14 * k;
       c.drawImage(wsp, fr * cw, 0, cw, ch, -cw * k / 2, dy, cw * k, ch * k);
@@ -1550,8 +1550,16 @@
 
   function drawProjs(ctx, G, V) {
     const wpj = DS.Assets.get('w_' + G.world.id + '_proj'), pmap = PROJ[G.world.id];
+    const tim = DS.Assets.get('torp');
     for (const p of G.projs) {
       const [sx, sy] = sxy(G, V, p.x, p.y);
+      if (p.kind === 'torp' && tim) {                // siluri e proiettili dei mezzi del sottosuolo
+        glow(ctx, sx, sy, 44, p.tf === 2 ? 'rgba(255,150,60,1)' : p.tf === 3 ? 'rgba(255,90,220,1)' : 'rgba(120,215,255,1)', 0.45);
+        ctx.save(); ctx.translate(sx, sy);
+        if (p.spin) { ctx.rotate(G.t * 14); ctx.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 17 : 26, a = i * Math.PI / 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); fs(ctx, '#aab4c6', 3); ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.fillStyle = '#4a5468'; ctx.fill(); }
+        else { const cw = tim.width / 4, k = 190 / cw; ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.drawImage(tim, p.tf * cw, 0, cw, tim.height, -cw * k / 2, -tim.height * k / 2, cw * k, tim.height * k); }
+        ctx.restore(); continue;
+      }
       if (wpj && pmap && (p.kind === 'bullet' || p.kind === 'ball' || p.g && p.kind !== 'bomb')) {      // proiettili del mondo (frecce, colpi, palle di cannone)
         const fi = p.kind === 'bullet' ? pmap.bullet : p.kind === 'ball' ? pmap.ball : pmap.arrow, cw = wpj.width / 4, ch = wpj.height, W = p.kind === 'ball' ? p.r * 6.2 : p.kind === 'bullet' ? 120 : 150, k = W / cw;
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.drawImage(wpj, fi * cw, 0, cw, ch, -cw * k / 2, -ch * k / 2, cw * k, ch * k); ctx.restore(); continue;

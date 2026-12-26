@@ -10,7 +10,7 @@
   DS.surfY = (x, t) => Math.sin(x * 0.011 + t * 1.6) * 3.5 + Math.sin(x * 0.027 - t * 1.1) * 2;
 
   // Livelli di Gelo: soglie di esperienza (cibo mangiato)
-  DS.LEVELS = [0, 10, 28, 56, 96];
+  DS.LEVELS = [0, 10, 28, 56, 96, 150, 220, 310, 420, 550];
 
   // Vento: forza orizzontale (px/s²) che cambia nel tempo; 0 se il mondo non ha vento.
   DS.windAt = (w, t) => (w.wind ? w.wind.amp * (Math.sin((t * 6.283) / w.wind.per) * 0.7 + Math.sin((t * 6.283) / (w.wind.per * 0.37) + 1) * 0.3) : 0);
