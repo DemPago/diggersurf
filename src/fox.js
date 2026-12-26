@@ -22,6 +22,11 @@
   function mk(type, x) {
     return { gy: GROUND, type, x, hp: type === 'helm' ? 2 : 1, face: srnd() < 0.5 ? -1 : 1, alert: false, det: 0, turn: 1.5 + srnd() * 3, cool: 0.8 + srnd() * 1.4, state: 'idle', t: 0, dead: false, deadT: 0, vx: 0, stun: 0, anim: srnd() * 6, helmOn: true };
   }
+  // tipi di soldato: bazookisti e cecchini compaiono dopo i primi 1500 px
+  const MIX = ['rifle', 'rifle', 'nade', 'nade', 'helm', 'helm', 'gunner', 'gunner', 'gunner', 'bazooka', 'sniper', 'sniper'];
+  const FORCE = new URLSearchParams(location.search).get('sol');           // prova: ?sol=bazooka
+  const pickType = (x) => { if (FORCE) return FORCE; const t = MIX[Math.floor(srnd() * MIX.length)]; return x < 1500 && (t === 'bazooka' || t === 'sniper') ? 'gunner' : t; };
+  const TY = { rifle: { r: 900, a: 0.55 }, nade: { r: 850, a: 0.8 }, helm: { r: 850, a: 0.8 }, gunner: { r: 900, a: 0.45 }, bazooka: { r: 800, a: 1.0 }, sniper: { r: 1150, a: 1.15 } };
   function init(def, opt) {
     opt = opt || {};
     seedv = 7 + def.id.charCodeAt(3) * 131;
@@ -33,11 +38,9 @@
     let x = 760;
     while (x < def.len - 700) {
       const r = srnd();
-      if (r < 0.28) { F.crates.push({ x, w: 64, h: srnd() < 0.4 ? 128 : 64 }); x += 150; }
-      else if (r < 0.6) { F.soldiers.push(mk('rifle', x)); x += 130; }
-      else if (r < 0.8) { F.soldiers.push(mk('nade', x)); x += 150; }
-      else { F.soldiers.push(mk('helm', x)); x += 130; }
-      x += (230 + srnd() * 260) / def.diff;
+      if (r < 0.22) { F.crates.push({ x, w: 64, h: srnd() < 0.4 ? 128 : 64 }); x += 150; }
+      else { F.soldiers.push(mk(pickType(x), x)); x += 130; }
+      x += (170 + srnd() * 220) / def.diff;
     }
     for (let sx = 400; sx < def.len - 500; sx += 560) {                  // file di palline
       const n = 6, base = sx + srnd() * 120;
@@ -58,7 +61,7 @@
         F.soldiers = F.soldiers.filter((q) => Math.abs(q.x - pl.x) > pl.w / 2 + 30);
         F.plats.push(pl);
         const n = pl.w > 340 ? 4 : 3;
-        for (let i = 0; i < n; i++) { const q = mk(srnd() < 0.55 ? 'rifle' : 'nade', pl.x - pl.w / 2 + 50 + i * ((pl.w - 100) / (n - 1))); q.gy = pl.y; q.onPlat = true; F.soldiers.push(q); }
+        for (let i = 0; i < n; i++) { const q = mk(['rifle', 'nade', 'gunner', 'gunner', 'sniper'][Math.floor(srnd() * 5)], pl.x - pl.w / 2 + 50 + i * ((pl.w - 100) / (n - 1))); q.gy = pl.y; q.onPlat = true; F.soldiers.push(q); }
         for (let i = 0; i < 5; i++) F.pellets.push({ x: pl.x - 100 + i * 50, y: pl.y - 150, pow: false, ph: i });
       }
     }
@@ -195,6 +198,7 @@
         else { s.dead = true; s.deadT = 0; F.kills++; G.score += 150; alarm(s.x, 280); text(F, s.x, s.gy - 110, 'ENERGIA! +150', '#9ae8ff', 28); A.sfx('kill'); F.shake = 8; puff(F, s.x, s.gy - 50, 12, '#7ad0ff'); }
         break;
       }
+      if (!used) for (const b of F.bullets) if (b.rocket && b.life > 0 && Math.abs(o.x - b.x) < 44 && Math.abs(o.y - b.y) < 44) { b.life = 0; used = true; G.score += 50; text(F, b.x, b.y - 40, 'RAZZO FERMATO! +50', '#9ae8ff', 24); }
       if (!used) for (const T of F.turrets) if (!T.dead && Math.abs(o.x - T.x) < 46 && o.y > GROUND - 150 && o.y < GROUND - 20) { T.dead = true; used = true; F.kills++; G.score += 200; A.sfx('kill'); text(F, T.x, GROUND - 150, 'TORRETTA! +200', '#9ae8ff', 30); puff(F, T.x, GROUND - 90, 14, '#aab4c6'); }
       if (!used) for (const c of F.crates) if (!c.dead && Math.abs(o.x - c.x) < c.w / 2 + 6 && o.y > GROUND - c.h) {
         used = true; if (c.turret && !c.turret.dead) { c.turret.dead = true; c.dead = true; F.kills++; G.score += 200; A.sfx('kill'); text(F, c.x, GROUND - c.h - 60, 'TORRETTA! +200', '#9ae8ff', 30); puff(F, c.x, GROUND - c.h, 14, '#aab4c6'); }
@@ -205,7 +209,15 @@
     const hurtMe = (fx) => hurt(F, api, fx);
     for (const s of F.soldiers) {
       if (s.dead) { s.deadT += dt; continue; }
-      const dx = F.x - s.x; s.anim += dt; s.stun -= dt;
+      const dx = F.x - s.x; s.anim += dt; s.stun -= dt; s.fireT = Math.max(0, (s.fireT || 0) - dt);
+      if (s.burst > 0 && s.stun <= 0) {                // raffica del mitragliere
+        s.bt -= dt;
+        if (s.bt <= 0) {
+          s.bt = 0.11; s.burst--; s.fireT = 0.14; A.sfx('bang');
+          if (s.gy < GROUND) { const ax = F.x - s.x, ay = F.y - 22 - (s.gy - 56), ad = Math.hypot(ax, ay) || 1; F.bullets.push({ x: s.x + s.face * 36, y: s.gy - 56, vx: ax / ad * 580, vy: ay / ad * 580, life: 3, blk: true }); }
+          else F.bullets.push({ x: s.x + s.face * 40, y: GROUND - 46, vx: s.face * (600 + def.diff * 70), life: 3, blk: true });
+        }
+      }
       if (s.stun > 0) continue;
       if (!s.alert) {                                // di ronda: guarda in una direzione, ogni tanto si gira
         s.turn -= dt; if (s.turn <= 0) { s.face = -s.face; s.turn = 2.2 + srnd() * 3; }
@@ -219,11 +231,18 @@
         if (Math.abs(dx) < 720) { s.face = dx > 0 ? 1 : -1; s.vx = s.face * 95 * def.diff; s.x += s.vx * dt; } else s.vx = 0;
       } else if (s.state === 'idle') {
         s.cool -= dt;
-        if (s.cool <= 0 && Math.abs(dx) < (s.type === 'rifle' ? 900 : 850) && F.x > F.camX - 20) { s.state = 'aim'; s.t = (s.type === 'rifle' ? 0.55 : 0.8) / Math.sqrt(def.diff); A.sfx('warn'); }
+        if (s.cool <= 0 && Math.abs(dx) < TY[s.type].r && F.x > F.camX - 20) { s.state = 'aim'; s.t = TY[s.type].a / Math.sqrt(def.diff); A.sfx('warn'); }
       } else if (s.state === 'aim') {
         s.t -= dt;
         if (s.t <= 0) {
-          if (s.type === 'rifle') { if (s.gy < GROUND) { const ax = F.x - s.x, ay = F.y - 22 - (s.gy - 60), ad = Math.hypot(ax, ay) || 1; F.bullets.push({ x: s.x + s.face * 30, y: s.gy - 60, vx: ax / ad * 560, vy: ay / ad * 560, life: 3 }); } else F.bullets.push({ x: s.x + s.face * 34, y: GROUND - 46, vx: s.face * (620 + def.diff * 80), life: 3 }); A.sfx('bang'); s.cool = (1.5 + srnd()) / def.diff; }
+          if (s.type === 'gunner') { s.burst = 3; s.bt = 0; s.cool = (1.8 + srnd()) / def.diff; }
+          else if (s.type === 'bazooka') {
+            F.bullets.push({ x: s.x + s.face * 46, y: s.gy - 62, vx: s.face * (400 + 60 * def.diff), vy: 0, life: 4, rocket: true, blk: true }); A.sfx('boom'); s.fireT = 0.4; s.cool = (3 + srnd()) / def.diff; puff(F, s.x - s.face * 30, s.gy - 60, 8, '#d8d0c0');
+          } else if (s.type === 'sniper') {
+            const gx = s.x + s.face * 52, gyy = s.gy - 50, ax = F.x - gx, ay = F.y - 24 - gyy, ad = Math.hypot(ax, ay) || 1;
+            F.bullets.push({ x: gx, y: gyy, vx: ax / ad * 1250, vy: ay / ad * 1250, life: 2.2, fast: true, blk: true }); A.sfx('bang'); s.fireT = 0.3; s.cool = (2.4 + srnd()) / def.diff;
+          }
+          else if (s.type === 'rifle') { if (s.gy < GROUND) { const ax = F.x - s.x, ay = F.y - 22 - (s.gy - 60), ad = Math.hypot(ax, ay) || 1; F.bullets.push({ x: s.x + s.face * 30, y: s.gy - 60, vx: ax / ad * 560, vy: ay / ad * 560, life: 3 }); } else F.bullets.push({ x: s.x + s.face * 34, y: GROUND - 46, vx: s.face * (620 + def.diff * 80), life: 3 }); A.sfx('bang'); s.cool = (1.5 + srnd()) / def.diff; }
           else {
             const T = 0.95, tx = F.x + F.vx * 0.45, sy = s.gy - 100;
             F.nades.push({ x: s.x, y: sy, vx: (tx - s.x) / T, vy: (F.y - 8 - sy - 0.5 * 1400 * T * T) / T, fuse: -1, life: 6, gy: GROUND }); A.sfx('shoot'); s.cool = (2 + srnd()) / def.diff;
@@ -258,6 +277,11 @@
 
     // ---- proiettili e granate
     for (const b of F.bullets) { b.x += b.vx * dt; if (b.vy) b.y += b.vy * dt; b.life -= dt; if (b.y > GROUND) b.life = 0; if (Math.abs(b.x - F.x) < 20 && F.y - (F.crouch ? 26 : 40) < b.y + 6 && F.y > b.y - 6) { b.life = 0; hurtMe(b.x - b.vx); } }
+    for (const b of F.bullets) if (b.blk && b.life > 0) for (const c of F.crates) if (!c.dead && Math.abs(b.x - c.x) < c.w / 2 + 4 && b.y > GROUND - c.h) { b.life = 0; if (b.rocket) b.boomed = false; }
+    for (const b of F.bullets) if (b.rocket && b.life <= 0) {                   // il razzo esplode ovunque finisca
+      F.shake = 14; A.sfx('boom'); puff(F, b.x, b.y, 16, '#ffb347'); F.parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.3, r: 95, col: 'rgba(255,190,90,0.6)' });
+      if (Math.abs(F.x - b.x) < 100 && F.y > b.y - 90 && F.y < b.y + 80) hurtMe(b.x);
+    }
     F.bullets = F.bullets.filter((b) => b.life > 0 && Math.abs(b.x - F.x) < 1500);
     for (const n of F.nades) {
       n.life -= dt;
@@ -380,7 +404,18 @@
     const cw = img.width / 4, ch = img.height / 3, b = bbs[fr], cx = (b[0] + b[2]) / 2 - cw / 2, fy = b[3] - ch / 2;
     c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - (bob || 0), cw * K, ch * K);
   }
+  function drawNewSoldier(c, s, sx) {
+    const im = DS.Assets.get('sol_' + s.type); if (!im) return false;
+    const w = im.width / 4, k = 0.205, fr = s.dead ? 3 : s.fireT > 0 ? 2 : s.state === 'aim' && s.alert ? 1 : 0;
+    c.save(); c.translate(sx, s.gy);
+    if (s.dead) { c.globalAlpha = clamp(1 - s.deadT / 1.2, 0, 1); if (c.globalAlpha <= 0) { c.restore(); return true; } }
+    else { c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 26, 4.5, 0, 0, TAU); c.fill(); }
+    c.scale(s.face, 1); c.drawImage(im, fr * w, 0, w, im.height, -w * k / 2, -568 * k, w * k, im.height * k);
+    if (s.state === 'aim' && s.alert && !s.dead) { c.scale(s.face, 1); c.fillStyle = '#ff5a4a'; c.font = '800 34px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = OL; c.strokeText('!', 0, -122); c.fillText('!', 0, -122); }
+    c.restore(); return true;
+  }
   function drawSoldierSprite(c, s, sx, t) {
+    if ((s.type === 'gunner' || s.type === 'bazooka' || s.type === 'sniper') && drawNewSoldier(c, s, sx)) return true;
     let img = DS.Assets.get('soldier'), bbs = DS.SPR && DS.SPR.soldier;
     if (!img || !bbs) return false;
     let fr, bob = 0, run = false;
@@ -664,9 +699,15 @@
         ctx.beginPath(); ctx.moveTo(sx + s.face * 10, s.gy - 86); ctx.lineTo(sx + r, GROUND - 6); ctx.lineTo(sx + r, GROUND + 6); ctx.lineTo(sx + s.face * 10, s.gy - 80); ctx.closePath(); ctx.fillStyle = g3; ctx.fill();
         if (s.det > 0.05) { ctx.font = '900 30px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = OL; ctx.strokeText('?', sx, s.gy - 118); ctx.fillStyle = s.det > 0.45 ? '#ffb347' : '#fff3a8'; ctx.fillText('?', sx, s.gy - 118); }
       }
+      if (s.type === 'sniper' && s.alert && s.state === 'aim' && !s.dead) {                // mirino laser
+        const a = 0.25 + 0.6 * (1 - clamp(s.t / (TY.sniper.a / Math.sqrt(F.def.diff)), 0, 1)), mx = sx + s.face * 52, my = s.gy - 50;
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ff3a30'; ctx.lineWidth = 2; ctx.shadowColor = '#ff3a30'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(F.x - cam, F.y - 24); ctx.stroke(); ctx.restore();
+      }
       drawSoldier(ctx, s, sx, t);
     }
-    for (const b of F.bullets) { const sx = b.x - cam; glow(ctx, sx, b.y, 34, 'rgba(255,211,79,1)', 0.7); ctx.beginPath(); ctx.moveTo(sx - Math.sign(b.vx) * 30, b.y); ctx.lineTo(sx, b.y); ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#fff3b0'; ctx.stroke(); }
+    for (const b of F.bullets) { const sx = b.x - cam;
+      if (b.rocket) { ctx.save(); ctx.translate(sx, b.y); ctx.scale(Math.sign(b.vx), 1); glow(ctx, -26, 0, 46 + Math.sin(F.t * 40) * 6, 'rgba(255,150,40,1)', 0.8); ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(-52 - Math.random() * 14, -5); ctx.lineTo(-52 - Math.random() * 14, 5); ctx.closePath(); ctx.fillStyle = '#ffd06a'; ctx.fill(); rr(ctx, -30, -6, 44, 12, 4); fsx(ctx, '#8a95a8', 3); ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(28, 0); ctx.lineTo(14, 6); ctx.closePath(); fsx(ctx, '#e8483a', 3); ctx.restore(); continue; }
+      if (b.fast) { glow(ctx, sx, b.y, 30, 'rgba(120,235,255,1)', 0.8); ctx.beginPath(); ctx.moveTo(sx - b.vx * 0.07, b.y - (b.vy || 0) * 0.07); ctx.lineTo(sx, b.y); ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(180,245,255,0.9)'; ctx.stroke(); continue; } glow(ctx, sx, b.y, 34, 'rgba(255,211,79,1)', 0.7); ctx.beginPath(); ctx.moveTo(sx - Math.sign(b.vx) * 30, b.y); ctx.lineTo(sx, b.y); ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#fff3b0'; ctx.stroke(); }
     for (const n of F.nades) {
       const sx = n.x - cam; ctx.beginPath(); ctx.arc(sx, n.y, 10, 0, TAU); fsx(ctx, '#4a5a2a', 3);
       if (n.fuse >= 0) { const r = 110 * (1 - n.fuse / 0.6); ctx.beginPath(); ctx.arc(sx, n.gy - 4, 110, Math.PI, TAU); ctx.strokeStyle = 'rgba(255,90,70,0.55)'; ctx.setLineDash([8, 8]); ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx, n.gy - 4, r, Math.PI, TAU); ctx.fillStyle = 'rgba(255,90,70,0.22)'; ctx.fill(); }
