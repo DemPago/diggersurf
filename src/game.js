@@ -59,7 +59,7 @@
   function newGame(wi, state) {
     const w = DS.WORLDS[wi];
     G = {
-      wi, world: w, state, hearts: [], heartT: 8, mines: [], mineT: 0, pellets: [], pelT: 0, pelInit: false, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
+      wi, world: w, state, hearts: [], heartT: 8, mines: [], mineT: 0, minions: [], pellets: [], pelT: 0, pelInit: false, t: 0, score: 0, sunk: 0, eaten: 0, xp: 0, lvl: 1, combo: 0, comboT: 0,
       hitstop: 0, flash: 0, white: 0, shake: 0, enemies: [], food: [], projs: [], parts: [], texts: [], items: [],
       spawnT: 0.5, hazT: 3, boss: null, bossDone: false, autoT: 0, autoAct: 0, ambT: 0, endT: 0,
       cam: { x: 0, y: -40 },
@@ -226,10 +226,11 @@
     const b = G.world.boss, P = G.P;
     const def = { kind: b.kind, hp: b.hp, armor: b.armor, size: b.size, atk: 'boss', speed: 90 };
     const e = makeEnemy(def, P.x + (P.face || 1) * 900, 0, { surface: true, boss: true });
-    e.pal = G.world.boatPal; e.name = b.name; G.boss = e;
+    e.pal = G.world.boatPal; e.name = b.name; e.minion = b.minion; G.boss = e;
+    G.enemies = []; G.projs = []; G.minions = [];                 // via tutti gli altri: resta solo il boss
     A.sfx('bosswarn'); G.shake = 16;
     text(P.x, P.y - 120, b.name + '!', '#ff7a6b', 52);
-    banner('⚠ ' + b.name, 'Scatto e tuffo DONK! per rompere lo scafo corazzato · poi la Gemma');
+    banner('⚠ ' + b.name, 'Gli altri nemici sono spariti: resta solo il boss · poi la Gemma');
   }
   function dropGem() {
     const P = G.P;
@@ -281,6 +282,50 @@
     for (let i = 0; i < 16; i++) part('spark', P.x, P.y, rnd(-1, 1) * 500, rnd(-1, 1) * 500, 0.5, 3);
     A.sfx('hurt');
   }
+  /* ------------------------------------------------------------ i servitori del boss */
+  function summon(e) {
+    const P = G.P, kind = e.minion === 'mix' ? pick(['shark', 'mole', 'missile', 'saw']) : e.minion, ph = phase(e);
+    const n = (kind === 'saw' ? 2 : kind === 'shark' ? 2 : 3) + (ph >= 3 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const m = { kind, life: 7, vx: 0, vy: 0, r: 28, t: 0, ang: 0, ph: 0 };
+      if (kind === 'shark') { m.x = e.x + (i - 0.5) * 90; m.y = DS.surfY(m.x, G.t) + 10; m.vy = 380; m.r = 34; m.life = 8; m.ph = 0.55 + i * 0.25; }
+      else if (kind === 'mole') { const sd = i % 2 ? 1 : -1; m.x = P.x + sd * (380 + i * 140); m.y = FLOOR - 90; m.r = 26; m.life = 9; m.vy = -160; }
+      else if (kind === 'missile') { m.x = e.x + (i - 1) * 60; m.y = e.y - e.size * 0.6; m.ang = -Math.PI / 2 + (i - 1) * 0.5; m.r = 16; m.life = 5; m.wait = i * 0.25; }
+      else { m.x = e.x; m.y = clamp(P.y + (i ? 120 : -120), 120, 1500); m.dir = P.x > e.x ? 1 : -1; m.y0 = m.y; m.r = 34; m.life = 5; }
+      G.minions.push(m);
+    }
+    A.sfx(kind === 'missile' ? 'boom' : 'warn'); G.shake = Math.max(G.shake, 6);
+    text(e.x, e.y - e.size * 2, kind === 'shark' ? 'SQUALI!' : kind === 'mole' ? 'TALPE ROBOT!' : kind === 'missile' ? 'MISSILI!' : 'SEGHE!', '#ff9a7a', 34);
+  }
+  function updateMinions(dt) {
+    const P = G.P, speed = Math.hypot(P.vx, P.vy);
+    for (const m of G.minions) {
+      m.t += dt; m.life -= dt;
+      const sf = DS.surfY(m.x, G.t);
+      if (m.kind === 'shark' || m.kind === 'mole') {
+        if (m.kind === 'shark' && m.ph > 0) { m.ph -= dt; m.y += 0; m.vy *= Math.exp(-3 * dt); m.y += m.vy * dt; continue; }
+        const sp = m.kind === 'shark' ? 380 : 270, dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy) || 1;
+        m.vx += (dx / d * sp - m.vx) * Math.min(1, dt * 1.8); m.vy += (dy / d * sp - m.vy) * Math.min(1, dt * 1.8);
+        m.x += m.vx * dt; m.y += m.vy * dt; m.y = clamp(m.y, sf + 24, FLOOR - 30);
+      } else if (m.kind === 'missile') {
+        if (m.wait > 0) { m.wait -= dt; m.y -= 60 * dt; continue; }
+        const want = Math.atan2(P.y - m.y, P.x - m.x); let da = want - m.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        m.ang += clamp(da, -1.9 * dt, 1.9 * dt); m.x += Math.cos(m.ang) * 430 * dt; m.y += Math.sin(m.ang) * 430 * dt; m.vx = Math.cos(m.ang) * 430; m.vy = Math.sin(m.ang) * 430;
+        if (Math.random() < dt * 40) part('smoke', m.x, m.y, rnd(-20, 20), rnd(-20, 20), 0.5, rnd(5, 9));
+        if (m.y > sf) { m.life = 0; boom(m.x, sf, false); continue; }
+      } else {                                                  // sega: vola dritta, ondeggiando
+        m.vx = m.dir * 520; m.x += m.vx * dt; m.y = m.y0 + Math.sin(m.t * 5) * 90; m.ang += dt * 18;
+      }
+      if (Math.hypot(P.x - m.x, P.y - m.y) < P.r + m.r) {
+        if (m.kind === 'missile') { m.life = 0; boom(m.x, m.y, false); }
+        else if ((m.kind === 'shark' || m.kind === 'mole') && (speed > 380 || P.power > 0)) {       // lo speronamento li distrugge
+          m.life = 0; G.score += 60; text(m.x, m.y - 30, m.kind === 'shark' ? 'SQUALO KO! +60' : 'ROBOT KO! +60', '#9bffb0', 26); gainXp(3);
+          for (let i = 0; i < 14; i++) part('spark', m.x, m.y, rnd(-1, 1) * 480, rnd(-1, 1) * 480, 0.45, 3); debris(m.x, m.y, 8, '#9aa8c0'); A.sfx('kill'); G.hitstop = 0.04;
+        } else if (!m.hit || G.t - m.hit > 0.9) { m.hit = G.t; hurt(1, m.x, m.y); }
+      }
+    }
+    G.minions = G.minions.filter((m) => m.life > 0 && Math.abs(m.x - P.x) < 3200);
+  }
   function boom(x, y, bomb) {
     const P = G.P;
     splash(x, DS.surfY(x, G.t), 14, 1.1);
@@ -315,7 +360,7 @@
         if (e.cool <= 0 && Math.abs(dx) < sight && e.cd <= 0 && P.y < 1100) {
           e.state = 'wind'; e.windBase = e.windBase || e.windDur; e.wt = e.boss ? [1.1, 0.95, 0.8][phase(e) - 1] : e.windBase / Math.sqrt(diff()); e.windDur = e.wt;
           A.sfx(e.boss ? 'bosswarn' : 'warn');
-          if (e.boss) { const p = phase(e); e.mode = p === 1 ? (e.next++ % 2 ? 'lunge' : 'shoot') : p === 2 ? ['fan', 'lunge', 'rain'][e.next++ % 3] : ['rain', 'fan', 'lunge'][e.next++ % 3]; }
+          if (e.boss) { const p = phase(e); e.mode = p === 1 ? ['shoot', 'summon', 'lunge', 'summon'][e.next++ % 4] : p === 2 ? ['fan', 'summon', 'lunge', 'rain'][e.next++ % 4] : ['summon', 'rain', 'summon', 'fan', 'lunge'][e.next++ % 5]; }
           else e.mode = e.atk;
         }
         break;
@@ -325,6 +370,7 @@
         if (e.wt > e.windDur * 0.35) { e.tx = P.x + P.vx * 0.5; e.ty = P.y + P.vy * 0.4; e.aim = Math.atan2(e.ty - e.y, e.tx - e.x); }
         if (e.wt <= 0) {
           if (e.mode === 'lunge') { e.vx = (dx > 0 ? 1 : -1) * (e.boss ? 780 + 80 * phase(e) : 700); e.state = 'attack'; e.at = e.boss ? 0.75 : 0.6; }
+          else if (e.mode === 'summon') { summon(e); e.state = 'recover'; e.rt = 0.9; }
           else { fireAt(e, e.mode); e.state = 'recover'; e.rt = e.boss ? 0.7 : 0.9; }
         }
         break;
@@ -566,9 +612,9 @@
       // nuove barche e pericoli
       G.spawnT -= dt;
       const boats = G.enemies.filter((e) => e.surface).length;
-      if (G.spawnT <= 0) { G.spawnT = 2.2 / diff(); if (boats < (diff() > 1.35 ? 4 : 3) && !(G.boss && boats >= 3)) spawnBoat(false); }
+      if (G.spawnT <= 0) { G.spawnT = 2.2 / diff(); if (!G.boss && !G.bossDone && boats < (diff() > 1.35 ? 4 : 3)) spawnBoat(false); }
       G.hazT -= dt;
-      if (G.hazT <= 0) { G.hazT = 5 / diff(); if (G.enemies.filter((e) => e.hazard).length < 2) spawnHazard(); }
+      if (G.hazT <= 0) { G.hazT = 5 / diff(); if (!G.boss && !G.bossDone && G.enemies.filter((e) => e.hazard).length < 2) spawnHazard(); }
       if (G.sunk >= w.goal && !G.boss && !G.bossDone) { if (w.boss) spawnBoss(); else dropGem(); }
       updateFood(dt);
       updatePellets(dt);
@@ -617,6 +663,7 @@
         else if (p.g && p.y > sf + 70) { p.life = 0; splash(p.x, sf, 4, 0.5); }
       }
       G.projs = G.projs.filter((p) => p.life > 0);
+      updateMinions(dt);
       G.enemies = G.enemies.filter((e) => e.hp > 0 && Math.abs(e.x - P.x) < 2900);
       for (const it of G.items) if (Math.hypot(P.x - it.x, P.y - it.y) < 80) { G.items = []; win(); break; }
     }

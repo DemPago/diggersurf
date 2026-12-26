@@ -40,7 +40,7 @@
       hazard: { kind: 'urchin', hp: 30, armor: 560, size: 40, depth: [500, 1500] },
       food: { kind: 'fish', cols: ['#ffd25a', '#ff9a5a', '#7be0d0'] },
       goal: 10,
-      boss: { kind: 'icebreaker', name: 'CAPITANA POLARE', hp: 300, armor: 450, size: 110 },
+      boss: { kind: 'icebreaker', name: 'CAPITANA POLARE', minion: 'shark', hp: 300, armor: 450, size: 110 },
       proj: '#9be7ff',
     },
     {
@@ -67,7 +67,7 @@
       hazard: { kind: 'scarab', hp: 34, armor: 560, size: 42, depth: [450, 1500] },
       food: { kind: 'grub', cols: ['#f6e8b0', '#efc86e', '#e0975a'] },
       goal: 12,
-      boss: { kind: 'sandskiff', name: 'SULTANO DELLE DUNE', hp: 360, armor: 480, size: 115 },
+      boss: { kind: 'sandskiff', name: 'SULTANO DELLE DUNE', minion: 'mole', hp: 360, armor: 480, size: 115 },
       proj: '#ffe39a',
     },
     {
@@ -94,7 +94,7 @@
       hazard: { kind: 'golem', hp: 40, armor: 600, size: 46, depth: [450, 1500] },
       food: { kind: 'wisp', cols: ['#ffe27a', '#ffa23a', '#ff6a4a'] },
       goal: 12,
-      boss: { kind: 'galleon', name: 'CAPITANA ROSSA', hp: 420, armor: 520, size: 120 },
+      boss: { kind: 'galleon', name: 'CAPITANA ROSSA', minion: 'missile', hp: 420, armor: 520, size: 120 },
       proj: '#ffb347',
     },
 
@@ -123,7 +123,7 @@
       hazard: { kind: 'scarab', hp: 38, armor: 580, size: 42, depth: [450, 1500] },
       food: { kind: 'wisp', cols: ['#d8ff7a', '#7dff9a', '#fff09a'] },
       goal: 12,
-      boss: { kind: 'logger', name: 'BOSCAIOLO', hp: 460, armor: 540, size: 122 },
+      boss: { kind: 'logger', name: 'BOSCAIOLO', minion: 'saw', hp: 460, armor: 540, size: 122 },
       proj: '#d8ff9a',
     },
     {
@@ -150,7 +150,7 @@
       hazard: { kind: 'golem', hp: 42, armor: 590, size: 46, depth: [450, 1500] },
       food: { kind: 'wisp', cols: ['#9ff2ff', '#c9a8ff', '#ffffff'] },
       goal: 14,
-      boss: { kind: 'driller', name: 'INGEGNERA TRIVELLA', hp: 500, armor: 560, size: 125 },
+      boss: { kind: 'driller', name: 'INGEGNERA TRIVELLA', minion: 'mole', hp: 500, armor: 560, size: 125 },
       proj: '#c9a8ff',
     },
     {
@@ -178,7 +178,7 @@
       hazard: { kind: 'urchin', hp: 40, armor: 600, size: 40, depth: [450, 1500] },
       food: { kind: 'wisp', cols: ['#fff2a8', '#ffc9a8', '#c9e6ff'] },
       goal: 14,
-      boss: { kind: 'airship', name: 'GENERALE DEL CIELO', hp: 540, armor: 580, size: 128 },
+      boss: { kind: 'airship', name: 'GENERALE DEL CIELO', minion: 'missile', hp: 540, armor: 580, size: 128 },
       proj: '#ffd0a0',
     },
     {
@@ -205,7 +205,7 @@
       hazard: { kind: 'golem', hp: 46, armor: 610, size: 46, depth: [450, 1500] },
       food: { kind: 'fish', cols: ['#ff9ad0', '#ffd34f', '#9ffff0'] },
       goal: 8,
-      boss: { kind: 'mothership', name: 'IMPERATRICE', hp: 560, armor: 600, size: 130 },
+      boss: { kind: 'mothership', name: 'IMPERATRICE', minion: 'mix', hp: 560, armor: 600, size: 130 },
       proj: '#ff9ad0',
     },
   ];

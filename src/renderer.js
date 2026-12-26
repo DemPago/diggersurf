@@ -851,6 +851,7 @@
     drawWind(ctx, G, V);
     for (const e of G.enemies) if (!e.boss) drawEnemy(ctx, e, G, V);
     if (G.boss) drawEnemy(ctx, G.boss, G, V);
+    drawMinions(ctx, G, V);
     drawProjs(ctx, G, V);
     drawPlayer(ctx, G, V);
 
@@ -911,7 +912,7 @@
       if (e.mode === 'lunge') {
         const dir = G.P.x > e.x ? 1 : -1;
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + dir * 620, sy); ctx.stroke();
-      } else if (e.mode !== 'rain') {
+      } else if (e.mode !== 'rain' && e.mode !== 'summon') {
         const [tx, ty] = sxy(G, V, e.tx, e.ty);                 // dove cadrà l'arpione
         ctx.setLineDash([]); ctx.beginPath(); ctx.arc(tx, ty, 26, 0, TAU); ctx.moveTo(tx - 36, ty); ctx.lineTo(tx + 36, ty); ctx.moveTo(tx, ty - 36); ctx.lineTo(tx, ty + 36); ctx.stroke();
       }
@@ -1042,6 +1043,44 @@
     }
     ctx.restore();
   }
+  function drawMinions(ctx, G, V) {
+    for (const m of G.minions) {
+      const [sx, sy] = sxy(G, V, m.x, m.y);
+      if (sx < -80 || sx > V.VW + 80 || sy < -80 || sy > V.VH + 80) continue;
+      ctx.save(); ctx.translate(sx, sy);
+      if (m.kind === 'shark') {
+        const f = m.vx >= 0 ? 1 : -1; ctx.scale(f, 1); ctx.rotate(clamp(Math.atan2(m.vy, Math.abs(m.vx) + 60) * 0.7, -0.8, 0.8));
+        const w = Math.sin(m.t * 12) * 6;
+        ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(-64, -22 + w); ctx.lineTo(-58, 0); ctx.lineTo(-64, 22 + w); ctx.closePath(); fs(ctx, '#6a7a94', 3);
+        ctx.beginPath(); ctx.moveTo(-8, -18); ctx.lineTo(8, -44); ctx.lineTo(18, -16); ctx.closePath(); fs(ctx, '#6a7a94', 3);
+        ctx.beginPath(); ctx.moveTo(-48, 2); ctx.quadraticCurveTo(-6, -26, 44, -4); ctx.quadraticCurveTo(50, 4, 42, 10); ctx.quadraticCurveTo(0, 26, -48, 2); ctx.closePath(); fs(ctx, lg(ctx, 0, -24, 0, 24, ['#8da0bc', '#5a6a88', '#3a4660']), 3.4);
+        ctx.beginPath(); ctx.moveTo(-30, 8); ctx.quadraticCurveTo(0, 24, 40, 8); ctx.quadraticCurveTo(0, 16, -30, 8); ctx.fillStyle = '#e8eef6'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(24, 8); for (let i = 0; i < 4; i++) { ctx.lineTo(28 + i * 4, 14); ctx.lineTo(30 + i * 4, 8); } ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = OL; ctx.stroke();
+        ctx.beginPath(); ctx.arc(26, -4, 4.4, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(27, -4, 2, 0, TAU); ctx.fillStyle = OL; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(19, -11); ctx.lineTo(32, -7); ctx.lineWidth = 3; ctx.strokeStyle = OL; ctx.stroke();
+      } else if (m.kind === 'mole') {
+        const f = m.vx >= 0 ? 1 : -1; ctx.scale(f, 1); ctx.rotate(clamp(Math.atan2(m.vy, Math.abs(m.vx) + 60) * 0.8, -1.2, 1.2));
+        glow(ctx, 0, 0, 60, '#ff7a3a', 0.25);
+        ctx.beginPath(); ell(ctx, 0, 0, 30, 22); fs(ctx, lg(ctx, 0, -22, 0, 22, ['#b8c0cc', '#7a8496', '#444c5e']), 3.4);
+        ctx.beginPath(); ctx.rect(-14, -8, 18, 10); fs(ctx, '#ff9a3a', 2.4);
+        ctx.save(); ctx.translate(30, 0); ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(26, 0); ctx.lineTo(0, 12); ctx.closePath(); fs(ctx, '#d8dee8', 3);
+        ctx.clip(); ctx.strokeStyle = 'rgba(40,40,70,0.7)'; ctx.lineWidth = 3; const o = (m.t * 90) % 12; for (let i = -2; i < 4; i++) { ctx.beginPath(); ctx.moveTo(i * 12 + o, -14); ctx.lineTo(i * 12 + o + 8, 14); ctx.stroke(); } ctx.restore();
+        ctx.beginPath(); ctx.arc(14, -8, 4.6, 0, TAU); ctx.fillStyle = '#ff3a3a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OL; ctx.stroke();
+        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-8 + i * 10, 18); ctx.lineTo(-12 + i * 10, 28 + Math.sin(m.t * 14 + i) * 3); ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.stroke(); }
+      } else if (m.kind === 'missile') {
+        ctx.rotate(m.ang); glow(ctx, -26, 0, 34, '#ffb347', 0.8);
+        ctx.beginPath(); ctx.moveTo(-34, 0); ctx.quadraticCurveTo(-50 - Math.random() * 10, 0, -62 - Math.random() * 14, 0); ctx.lineWidth = 9; ctx.strokeStyle = '#ffb347'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-26, -8); ctx.lineTo(-38, -20); ctx.lineTo(-18, -8); ctx.closePath(); fs(ctx, '#d8483a', 2.4); ctx.beginPath(); ctx.moveTo(-26, 8); ctx.lineTo(-38, 20); ctx.lineTo(-18, 8); ctx.closePath(); fs(ctx, '#d8483a', 2.4);
+        ctx.beginPath(); ctx.moveTo(-30, -8); ctx.lineTo(14, -8); ctx.quadraticCurveTo(34, 0, 14, 8); ctx.lineTo(-30, 8); ctx.closePath(); fs(ctx, '#f2f2f6', 3); ctx.beginPath(); ctx.rect(-6, -8, 8, 16); ctx.fillStyle = '#d8483a'; ctx.fill();
+      } else {
+        ctx.rotate(m.ang); glow(ctx, 0, 0, 56, '#cfe0ff', 0.25);
+        ctx.beginPath(); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; ctx.lineTo(Math.cos(a) * 34, Math.sin(a) * 34); ctx.lineTo(Math.cos(a + 0.22) * 24, Math.sin(a + 0.22) * 24); } ctx.closePath(); fs(ctx, '#c8d0dc', 3.4);
+        ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); fs(ctx, '#7a8294', 2.6);
+      }
+      ctx.restore();
+    }
+  }
+
   function drawPellets(ctx, G, V) {
     const P = G.P;
     for (const q of G.pellets) {
