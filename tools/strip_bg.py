@@ -31,7 +31,7 @@ def main():
     for it in [x for x in args if x != '--sheet']:
         name, path = it.split('=', 1); im = Image.open(os.path.expanduser(path))
         if sheet:
-            out = strip(im.convert('RGBA').resize((1600, 900), Image.LANCZOS)); dest = os.path.join(root, 'player', 'gelo_%s.png' % name)
+            out = strip(im.convert('RGBA').resize((1600, 900), Image.LANCZOS)); dest = os.path.join(root, 'gear', name[5:] + '.png') if name.startswith('gear/') else os.path.join(root, 'player', 'gelo_%s.png' % name)
         else:
             im = im.convert('RGBA'); im.thumbnail((900, 900), Image.LANCZOS); out = strip(im)
             bb = out.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
@@ -39,4 +39,5 @@ def main():
             dest = os.path.join(root, 'enemies', 'e_%s.png' % name)
         out.save(dest, optimize=True); print('ok', dest)
 
-main()
+if __name__ == '__main__':
+    main()

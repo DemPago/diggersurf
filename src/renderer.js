@@ -399,36 +399,81 @@
     dragon: { move: [0, 1, 2, 1], idle: [0, 1], boost: [4, 5], dive: [2], hy: 0.28, hr: 0.14 },
   };
   const UPRIGHT = { 6: 1, 8: 1, 9: 1, 10: 1 };
+  // Animazione fluida: i frame non scattano ma si fondono l'uno nell'altro; ogni posa è centrata sul proprio ingombro
+  // (così il corpo non "salta" tra un disegno e l'altro) e sopra c'è un'ondulazione continua del corpo.
+  function anchors(key, fr, cw, ch, u, po) {
+    const bb = DS.SPR && DS.SPR[key] && DS.SPR[key][fr];
+    if (!bb) return null;
+    const kk = cw / 400, l = bb[0] * kk, tp = bb[1] * kk, r = bb[2] * kk, bt = bb[3] * kk, w = r - l, h = bt - tp, up = UPRIGHT[fr];
+    const ox = (cw / 2 - (l + r) / 2) * u * 0.85, oy = (ch / 2 - (tp + bt) / 2) * u * 0.6;
+    return {
+      ox, oy,
+      hx: ((up ? l + w * 0.58 : bb[4] * kk) - cw / 2) * u + ox, hy: ((up ? tp + h * 0.27 : bb[5] * kk) - ch / 2) * u + oy, hs: Math.max(w, h) * po.hr * u / 13,
+      bx: ((l + w * 0.48) - cw / 2) * u + ox, by: ((tp + h * 0.56) - ch / 2) * u + oy,
+    };
+  }
+  const sm = (x) => x * x * (3 - 2 * x);
+  function gearCell(c, img, fr, cx, cy, w, rot) {
+    const cw = img.width / 4, chh = img.height / 3, h = w * chh / cw;
+    c.save(); c.translate(cx, cy); c.rotate(rot || 0);
+    c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * chh, cw, chh, -w / 2, -h / 2, w, h); c.restore();
+  }
   function drawSprite(form, c, P, t) {
     const key = form + '_' + (L.gender === 'f' ? 'f' : 'm'), img = DS.Assets.get('gelo_' + key), po = POSES[form];
     if (!img || !po) return false;
-    const cw = img.width / 4, ch = img.height / 3, sp = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1), lvl = P.lvl || 1;
-    let fr;
-    if (P.frame != null) fr = P.frame;
-    else if (P.inv > 1.2) fr = 6;
-    else if (P.power > 0) fr = 9;
-    else if (P.dive) fr = po.dive[0];
-    else if (P.boostT > 0) fr = po.boost[Math.floor(t * 12) % 2];
-    else { const cyc = sp < 0.08 ? po.idle : po.move; fr = cyc[Math.floor(t * (cyc.length > 2 ? 6 + sp * 7 : 3 + sp * 6)) % cyc.length]; }
+    const cw = img.width / 4, ch = img.height / 3, lvl = P.lvl || 1;
+    const spNow = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
+    P._sp = (P._sp == null ? spNow : P._sp + (spNow - P._sp) * 0.12);        // velocità "morbida": niente cambi bruschi idle/nuoto
+    const sp = P._sp;
+    let fa, fb = null, mix = 0, still = false;
+    if (P.frame != null) { fa = P.frame; still = true; }
+    else if (P.inv > 1.2) { fa = 6; still = true; }
+    else if (P.power > 0) { fa = 9; still = true; }
+    else if (P.dive) { fa = po.dive[0]; still = true; }
+    else {
+      let cyc, rate;
+      if (P.boostT > 0) { cyc = po.boost; rate = 9; }
+      else if (sp < 0.1) { cyc = po.idle; rate = cyc.length > 2 ? 2.2 : 1.4; }
+      else { cyc = po.move; rate = cyc.length > 2 ? 3 + sp * 4 : 1.6 + sp * 2.4; }
+      const ph = t * rate, i = Math.floor(ph);
+      fa = cyc[i % cyc.length]; fb = cyc[(i + 1) % cyc.length];
+      if (fa === fb) fb = null; else mix = sm(ph - i);
+    }
     const dw = 150, u = dw / cw, dh = ch * u;
-    c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh);
-    const bb = DS.SPR && DS.SPR[key] && DS.SPR[key][fr];
-    if (!bb || lvl < 2) return true;
-    const kk = cw / 400, l = bb[0] * kk, tp = bb[1] * kk, r = bb[2] * kk, bt = bb[3] * kk, w = r - l, h = bt - tp, up = UPRIGHT[fr];
-    const hx = ((up ? l + w * 0.58 : bb[4] * kk) - cw / 2) * u, hy = ((up ? tp + h * 0.27 : bb[5] * kk) - ch / 2) * u, hs = Math.max(w, h) * po.hr * u / 13;
-    const bx = ((l + w * 0.48) - cw / 2) * u, by = ((tp + h * 0.56) - ch / 2) * u;
+    const A = anchors(key, fa, cw, ch, u, po), B = fb != null ? anchors(key, fb, cw, ch, u, po) : null;
+    const ox = (A ? A.ox : 0) * (1 - mix) + (B ? B.ox : 0) * mix, oy = (A ? A.oy : 0) * (1 - mix) + (B ? B.oy : 0) * mix;
+    const wv = still ? 0 : Math.sin(t * (5 + sp * 7)) * (0.018 + 0.05 * sp), bob = still ? 0 : Math.sin(t * 2.2) * 2.2 * (1 - sp * 0.6);
+    c.save(); c.translate(ox, oy + bob); c.rotate(wv); c.scale(1 + Math.sin(t * (5 + sp * 7)) * 0.012 * (1 + sp), 1 - Math.sin(t * (5 + sp * 7)) * 0.012 * (1 + sp));
+    c.drawImage(img, (fa % 4) * cw, Math.floor(fa / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh);
+    if (fb != null && mix > 0) { c.globalAlpha = mix; c.drawImage(img, (fb % 4) * cw, Math.floor(fb / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh); c.globalAlpha = 1; }
+    c.restore();
+    if (!A || lvl < 2) return true;
+    const a2 = (k) => A[k] * (1 - mix) + (B ? B[k] : A[k]) * mix;
+    const hx = a2('hx'), hy = a2('hy') + bob, hs = a2('hs'), bx = a2('bx'), by = a2('by') + bob;
+    const hImg = DS.Assets.get('helmet'), aImg = DS.Assets.get('armor');
+    c.save(); c.translate(0, 0); c.rotate(wv);
     if (lvl >= 3 && (P.shield || 0) > 0) {
-      c.save(); c.translate(bx, by); c.scale(hs * 0.7, hs * 0.7);
-      armorSet(c, () => { c.beginPath(); c.ellipse(0, 0, 26, 17, 0, 0, TAU); }, lvl, P.shield || 0, { x: -14, sx: 12, sy: -14 });
+      const sh = P.shield || 0;
+      if (aImg) gearCell(c, aImg, P.inv > 1.2 ? 8 : sh >= 3 ? 6 : sh === 2 ? 6 : 7, bx - hs * 1.5, by + hs * 0.5, hs * 52, 0);
+      else {
+        c.save(); c.translate(bx, by); c.scale(hs * 0.7, hs * 0.7);
+        armorSet(c, () => { c.beginPath(); c.ellipse(0, 0, 26, 17, 0, 0, TAU); }, lvl, sh, { x: -14, sx: 12, sy: -14 });
+        c.restore();
+      }
+    }
+    if (hImg) {
+      const hf = P.inv > 1.2 ? 8 : P.power > 0 ? 9 : lvl >= 5 ? 5 : lvl === 4 ? 4 : P.boostT > 0 ? 3 : P.dive ? 1 : 0;
+      gearCell(c, hImg, hf, hx - hs * 1.2, hy - hs * 4.2, hs * 46, 0);
+    } else {
+      c.save(); c.translate(hx, hy); c.scale(hs * 0.8, hs * 0.8);
+      helmetSet(c, lvl, {
+        dome: () => { c.moveTo(13, -2); c.bezierCurveTo(13, -14, 4, -18, -4, -17); c.bezierCurveTo(-11, -16, -14, -9, -13, -2); c.lineTo(2, -5); c.lineTo(13, -2); },
+        sp: [[-9, -14, -0.6, -1], [-3, -17, -0.2, -1], [3, -18, 0.2, -1], [9, -14, 0.7, -1]],
+        horns: [[-5, -16, -10, -24, -15, -25], [6, -17, 11, -24, 16, -21]],
+        hl: [-8, -13, -1, -17, 6, -15], nose: [12, -3, 15, 3, 11, 3],
+      });
       c.restore();
     }
-    c.save(); c.translate(hx, hy); c.scale(hs * 0.8, hs * 0.8);
-    helmetSet(c, lvl, {
-      dome: () => { c.moveTo(13, -2); c.bezierCurveTo(13, -14, 4, -18, -4, -17); c.bezierCurveTo(-11, -16, -14, -9, -13, -2); c.lineTo(2, -5); c.lineTo(13, -2); },
-      sp: [[-9, -14, -0.6, -1], [-3, -17, -0.2, -1], [3, -18, 0.2, -1], [9, -14, 0.7, -1]],
-      horns: [[-5, -16, -10, -24, -15, -25], [6, -17, 11, -24, 16, -21]],
-      hl: [-8, -13, -1, -17, 6, -15], nose: [12, -3, 15, 3, 11, 3],
-    });
     c.restore();
     return true;
   }
