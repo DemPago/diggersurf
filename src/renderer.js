@@ -414,6 +414,8 @@
     };
   }
   const sm = (x) => x * x * (3 - 2 * x);
+  const WLEFT = { abisso_barge: 1, dune_skiff: 1, dune_raider: 1 };       // sprite per mondo che guardano a sinistra (gli altri guardano a destra)
+  const PROJ = { abisso: { arrow: 0, bullet: 0, ball: 2 }, dune: { arrow: 0, bullet: 0, ball: 1 }, vulcano: { arrow: 0, bullet: 0, ball: 1 }, foresta: { arrow: 0, bullet: 0, ball: 2 }, cristalli: { arrow: 0, bullet: 2, ball: 0 }, cielo: { arrow: 1, bullet: 1, ball: 0 }, nucleo: { arrow: 0, bullet: 0, ball: 1 } };
   const SUPSEQ = { fish: [2, 5, 6, 5], mole: [1, 2, 3, 4, 5, 6], bird: [1, 2, 3, 5, 6, 2], dragon: [1, 2, 3, 5, 6, 2] };   // pose "pulite" dei fogli super (le pose 1,3,7,9 hanno parti scure)
   // Colori scelti in "Personalizza" applicati agli sprite: il corpo, gli accenti (arancio) e gli occhi (verde) vengono ruotati di tinta
   const BODYHUE = { fish_m: 215, fish_f: 215, mole_m: 215, mole_f: 215, bird_m: 215, bird_f: 335, dragon_m: 215, dragon_f: 215 };
@@ -1084,6 +1086,18 @@
     const c = SX, cs = SC.width;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cs, cs);
     c.translate(cs / 2, cs / 2);
+    const wsp = !e.boss && DS.worldId ? DS.Assets.get('w_' + DS.worldId + '_' + (e.hazard ? 'hazard' : e.kind)) : null;
+    if (wsp) {                                      // sprite per mondo: striscia di 4 pose (0 base, 1 movimento, 2 attacco, 3 stordito)
+      const cw = wsp.width / 4, ch = wsp.height;
+      const fr = e.stun > 0 ? 3 : e.state === 'wind' || e.state === 'attack' ? 2 : e.hitT > 0 ? 0 : Math.floor(t * (e.hazard ? 2 : 3.4) + e.id) % 2;
+      const k = (e.size * (e.hazard ? 2.3 : 3.4)) / cw;
+      c.save(); if (WLEFT[DS.worldId + '_' + e.kind]) c.scale(-1, 1);
+      const dy = e.hazard ? -ch * k / 2 : e.size * 0.35 - ch * k + 14 * k;
+      c.drawImage(wsp, fr * cw, 0, cw, ch, -cw * k / 2, dy, cw * k, ch * k);
+      if (e.hitT > 0) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,' + Math.min(0.85, e.hitT * 7) + ')'; c.fillRect(-cs / 2, -cs / 2, cs, cs); c.globalCompositeOperation = 'source-over'; }
+      c.restore();
+      return;
+    }
     const sheet = DS.Assets.get('s_' + e.kind);
     if (sheet) {                                    // foglio 4x3 di stati: 0-1 base, 2 mira, 3 sparo, 4 scatto, 5 scudo, 6-7 danneggiata, 8 colpo, 9 cannone rovente
       const cw = sheet.width / 4, ch = sheet.height / 3, hpf = e.hp / e.maxHp, gun = e.kind === 'barge';
@@ -1122,6 +1136,7 @@
   let vigCache = null, vigKey = '';
 
   function draw(ctx, G, V) {
+    DS.worldId = G.world.id; DS.worldMinion = G.world.boss && (G.world.boss.minion === 'mix' ? 'shark' : G.world.boss.minion);
     const w = G.world, wc = worldCache(w, ctx), cam = G.cam, VW = V.VW, VH = V.VH, t = G.t;
     const sy0 = VH / 2 - cam.y;                  // y della superficie sullo schermo
     const fy = sy0 + DS.FLOOR;                    // y del fondale
@@ -1422,6 +1437,12 @@
       const [sx, sy] = sxy(G, V, m.x, m.y);
       if (sx < -80 || sx > V.VW + 80 || sy < -80 || sy > V.VH + 80) continue;
       ctx.save(); ctx.translate(sx, sy);
+      const wmi = m.kind === DS.worldMinion ? DS.Assets.get('w_' + DS.worldId + '_minion') : null;
+      if (wmi) {
+        const cw = wmi.width / 4, ch = wmi.height, fr = m.kind === 'missile' ? 0 : Math.floor(m.t * 6) % 2, W = m.kind === 'missile' ? 150 : m.kind === 'saw' ? 120 : 190, k = W / cw;
+        if (m.kind !== 'saw') { ctx.scale(m.vx >= 0 ? 1 : -1, 1); ctx.rotate(clamp(Math.atan2(m.vy, Math.abs(m.vx) + 60) * 0.7, -0.9, 0.9)); } else ctx.rotate(Math.sin(m.t * 20) * 0.12);
+        ctx.drawImage(wmi, fr * cw, 0, cw, ch, -cw * k / 2, -ch * k / 2, cw * k, ch * k); ctx.restore(); continue;
+      }
       const mim = DS.Assets.get('e_' + m.kind);
       if (mim) { const f = m.vx >= 0 ? 1 : -1; ctx.scale(f, 1); ctx.rotate(clamp(Math.atan2(m.vy, Math.abs(m.vx) + 60) * 0.7, -0.9, 0.9)); const k = (m.kind === 'missile' ? 110 : 130) / Math.max(mim.width, mim.height); ctx.drawImage(mim, -mim.width * k / 2, -mim.height * k / 2, mim.width * k, mim.height * k); ctx.restore(); continue; }
       if (m.kind === 'shark') {
@@ -1519,8 +1540,13 @@
   }
 
   function drawProjs(ctx, G, V) {
+    const wpj = DS.Assets.get('w_' + G.world.id + '_proj'), pmap = PROJ[G.world.id];
     for (const p of G.projs) {
       const [sx, sy] = sxy(G, V, p.x, p.y);
+      if (wpj && pmap && (p.kind === 'bullet' || p.kind === 'ball' || p.g && p.kind !== 'bomb')) {      // proiettili del mondo (frecce, colpi, palle di cannone)
+        const fi = p.kind === 'bullet' ? pmap.bullet : p.kind === 'ball' ? pmap.ball : pmap.arrow, cw = wpj.width / 4, ch = wpj.height, W = p.kind === 'ball' ? p.r * 6.2 : p.kind === 'bullet' ? 120 : 150, k = W / cw;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.drawImage(wpj, fi * cw, 0, cw, ch, -cw * k / 2, -ch * k / 2, cw * k, ch * k); ctx.restore(); continue;
+      }
       if (p.kind === 'bullet') {                    // colpo di fucile: traccia luminosa
         const a = Math.atan2(p.vy, p.vx); glow(ctx, sx, sy, 36, p.col || '#ffd34f', 0.7);
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.lineCap = 'round';
