@@ -368,6 +368,7 @@
     const b = LOOKS.bodies[k.body] || LOOKS.bodies[0], a = LOOKS.accents[k.acc] || LOOKS.accents[0], e = LOOKS.eyes[k.eye] || LOOKS.eyes[0];
     L.b0 = b[1]; L.b1 = b[2]; L.b2 = b[3]; L.b3 = b[4]; L.a0 = a[1]; L.a1 = a[2]; L.a2 = a[3]; L.stripe = 'rgba(' + a[4] + ',0.9)';
     L.e0 = e[1]; L.e1 = e[2]; L.e2 = e[3]; L.gender = k.gender || 'x';
+    L.bi = LOOKS.bodies[k.body] ? k.body : 0; L.ai = LOOKS.accents[k.acc] ? k.acc : 0; L.ei = LOOKS.eyes[k.eye] ? k.eye : 0;
   }
   setLook({});
   function lashes(c, x, y, r) {                      // ciglia lunghe (Lei)
@@ -413,6 +414,32 @@
     };
   }
   const sm = (x) => x * x * (3 - 2 * x);
+  // Colori scelti in "Personalizza" applicati agli sprite: il corpo, gli accenti (arancio) e gli occhi (verde) vengono ruotati di tinta
+  const BODYHUE = { fish_m: 215, fish_f: 215, mole_m: 215, mole_f: 215, bird_m: 215, bird_f: 335, dragon_m: 215, dragon_f: 215 };
+  const hexHSL = (hx) => { const r = parseInt(hx.slice(1, 3), 16) / 255, g = parseInt(hx.slice(3, 5), 16) / 255, b = parseInt(hx.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, sa = 0; if (d) { sa = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, sa, l]; };
+  function hslRGB(h, sa, l) { const c = (1 - Math.abs(2 * l - 1)) * sa, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2; let r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+  const TINTS = {};
+  function tinted(name, img) {
+    const base = name.replace(/^gelo_/, '').replace(/_run$/, '');
+    if (!(base in BODYHUE) || (!L.bi && !L.ai && !L.ei)) return img;
+    const key = name + '|' + L.bi + L.ai + L.ei; if (TINTS[key]) return TINTS[key];
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+    const id = x.getImageData(0, 0, cv.width, cv.height), d = id.data;
+    const bt = hexHSL(LOOKS.bodies[L.bi][2]), at = hexHSL(LOOKS.accents[L.ai][2]), et = hexHSL(LOOKS.eyes[L.ei][2]), bh = BODYHUE[base];
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 8) continue;
+      const [h, sa, l] = hexRGBtoHSL(d[i], d[i + 1], d[i + 2]);
+      if (sa < 0.18 || l > 0.93 || l < 0.08) continue;
+      let t = null;
+      if (L.bi && Math.abs(((h - bh + 540) % 360) - 180) < 42) t = [bt[0], bt[1] < 0.3 ? sa * 0.12 : sa, bt[1] < 0.3 ? l * 0.55 : l];
+      else if (L.ai && base !== 'bird_f' && h > 12 && h < 52 && sa > 0.5) t = [at[0], at[1] < 0.3 ? sa * 0.1 : sa, at[1] < 0.3 ? Math.min(0.95, l + 0.25) : l];
+      else if (L.ei && h > 85 && h < 165 && sa > 0.4) t = [et[0], sa, l];
+      if (!t) continue;
+      const [r, g, b] = hslRGB(t[0], Math.min(1, t[1]), t[2]); d[i] = r; d[i + 1] = g; d[i + 2] = b;
+    }
+    x.putImageData(id, 0, 0); return (TINTS[key] = cv);
+  }
+  function hexRGBtoHSL(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, sa = 0; if (d) { sa = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, sa, l]; }
   // Cambio di posa: taglio netto (mai due pose sovrapposte, che fanno l'effetto "due volpi") con un'attesa minima per non sfarfallare.
   DS.poseBlend = function (o, k, fr, t, dur) {
     const key = '_pb' + k, st = o[key] || (o[key] = { cur: fr, at: -9 });
@@ -428,7 +455,9 @@
   function drawSprite(form, c, P, t) {
     let key = form + '_' + (L.gender === 'f' ? 'f' : 'm'), img = DS.Assets.get('gelo_' + key); const po = POSES[form];
     if (!img || !po) return false;
-    const runImg = DS.Assets.get('gelo_' + key + '_run'), spN = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
+    img = tinted('gelo_' + key, img);
+    let runImg = DS.Assets.get('gelo_' + key + '_run'); if (runImg) runImg = tinted('gelo_' + key + '_run', runImg);
+    const spN = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
     const runMode = !!runImg && P.frame == null && !(P.inv > 1.2) && !(P.power > 0);
     P._rm = runMode;
     if (runMode) { key += '_run'; img = runImg; }
