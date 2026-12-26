@@ -195,8 +195,8 @@
   function drawCarSprite(c, F, cx) {
     const img = DS.Assets.get('car'), bbs = DS.SPR && DS.SPR.car;
     if (!img || !bbs) return false;
-    const d = clamp(1 - F.hp / F.max, 0, 1), fr = Math.min(11, Math.floor(d * 12)), b = bbs[fr];
-    const cw = img.width / 4, ch = img.height / 3, sq = 1 - 0.025 * F.bn, W = 430, k = W / (bbs[0][2] - bbs[0][0]);
+    const d = clamp(1 - F.hp / F.max, 0, 1), fr = Math.min(11, Math.floor(d * 12)), u = img.width / 1600, b = bbs[fr].map((v) => v * u);   // u: il foglio può avere risoluzione maggiore di quella dei dati (1600)
+    const cw = img.width / 4, ch = img.height / 3, sq = 1 - 0.025 * F.bn, W = 430, k = W / ((bbs[0][2] - bbs[0][0]) * u);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.translate(cx + F.rk + rnd(-1, 1) * F.shake * 0.4, GROUND);
     c.fillStyle = 'rgba(30,20,50,0.4)'; c.beginPath(); c.ellipse(0, 8, 250, 20, 0, 0, TAU); c.fill();
     c.scale(1, sq);
