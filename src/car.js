@@ -21,7 +21,7 @@
   }
 
   function text(F, x, y, s, col, size) { F.texts.push({ x, y, s, col, size: size || 30, life: 1 }); }
-  function carX(VW) { return VW * 0.67; }
+  function carX(VW) { return VW * 0.5; }
   function debris(F, x, y, n, col, big) { for (let i = 0; i < n; i++) F.parts.push({ x, y, vx: rnd(-1, 1) * (big ? 560 : 360), vy: -rnd(140, big ? 700 : 460), life: rnd(0.9, 1.7), r: rnd(3, big ? 15 : 8), col, g: 1500, rot: rnd(0, 6), vr: rnd(-12, 12), sq: Math.random() < 0.65 }); }
   function spark(F, x, y, n) { for (let i = 0; i < n; i++) F.parts.push({ x, y, vx: rnd(-1, 1) * 460, vy: rnd(-1, 0.3) * 460, life: rnd(0.15, 0.42), r: rnd(1.5, 3.6), col: '#ffe38a', g: 600, glow: true }); }
   function smoke(F, x, y, col) { F.parts.push({ x, y, vx: rnd(-25, 25), vy: -rnd(60, 150), life: rnd(0.8, 1.5), r: rnd(9, 22), col, grow: 22 }); }
