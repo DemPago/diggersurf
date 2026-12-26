@@ -4,7 +4,7 @@
   const DS = (window.DS = window.DS || {});
 
   const FILES = [
-    'player/gelo_fox', 'player/gelo_bird_f_run', 'player/gelo_bird_m_run', 'player/gelo_fish_m_run', 'player/gelo_dragon_m_run', 'player/gelo_dragon_f_run', 'player/gelo_mole_m_run', 'player/gelo_fox_run', 'player/gelo_soldier_run', 'player/gelo_bird_f', 'player/gelo_bird_m', 'player/gelo_fish_f', 'player/gelo_fish_m', 'player/gelo_mole_f', 'player/gelo_mole_m', 'player/gelo_dragon_f', 'player/gelo_dragon_m',  'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
+    'player/gelo_fox', 'player/gelo_bird_f_run', 'player/gelo_bird_m_run', 'player/gelo_fish_m_run', 'player/gelo_dragon_m_run', 'player/gelo_dragon_f_run', 'player/gelo_mole_m_run', 'player/gelo_fox_run', 'player/gelo_fish_f_run', 'player/gelo_mole_f_run', 'player/gelo_soldier_run', 'player/gelo_bird_f', 'player/gelo_bird_m', 'player/gelo_fish_f', 'player/gelo_fish_m', 'player/gelo_mole_f', 'player/gelo_mole_m', 'player/gelo_dragon_f', 'player/gelo_dragon_m',  'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
     'enemies/s_barge', 'enemies/s_sandskiff', 'enemies/e_skiff', 'enemies/e_barge', 'enemies/e_raider', 'enemies/e_urchin', 'enemies/e_scarab', 'enemies/e_golem', 'enemies/e_icebreaker', 'enemies/e_sandskiff', 'enemies/e_galleon', 'enemies/e_logger', 'enemies/e_driller', 'enemies/e_airship', 'enemies/e_mothership', 'enemies/e_shark', 'enemies/e_mole', 'enemies/e_missile', 'enemies/e_saw',
     'gear/helmet', 'gear/armor', 'gear/soldier', 'gear/turret', 'enemies/s_skiff', 'enemies/s_raider',
     'items/gemma',

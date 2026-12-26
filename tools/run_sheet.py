@@ -27,19 +27,27 @@ def main():
     spr = open(os.path.join(ROOT, 'src/sprdata.js')).read(); spr = re.sub(r' DS\.SPR\.[a-z_]+_run = .*?;(?= DS|\n|$)', '', spr)
     # componenti connesse → assegnate alla riga (10 centri verticali) e alla colonna (6 centri orizzontali) più vicine
     F = 2720 / 1400.0; RY = [60, 150, 215, 285, 355, 430, 515, 580, 645, 730]; CX = [210, 400, 600, 800, 990, 1190]
-    lab, n = ndi.label(ndi.binary_dilation(m, iterations=3)); objs = ndi.find_objects(lab); out = {}
-    cell = {}
+    lab, n = ndi.label(ndi.binary_dilation(m, iterations=1)); objs = ndi.find_objects(lab); out = {}
+    comps = []; cell = {}
     for i, sl in enumerate(objs):
-        comp = (lab[sl] == i + 1) & m[sl]
-        if comp.sum() < 150: continue
-        y0_, y1_, x0_, x1_ = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
-        cy_, cx_ = (y0_ + y1_) / 2 / F, (x0_ + x1_) / 2 / F
-        r = int(np.argmin([abs(cy_ - y) for y in RY])); c_ = int(np.argmin([abs(cx_ - x) for x in CX]))
-        o = cell.get((r, c_)); box = (x0_, x1_ - 1, y0_, y1_ - 1)
-        cell[(r, c_)] = box if o is None else (min(o[0], box[0]), max(o[1], box[1]), min(o[2], box[2]), max(o[3], box[3]))
+        if ((lab[sl] == i + 1) & m[sl]).sum() < 150: continue
+        comps.append((sl[1].start, sl[1].stop - 1, sl[0].start, sl[0].stop - 1))
+    def kmeans(vals, init):                                   # 1D, centri iniziali = stime
+        c = np.array(init, float)
+        for _ in range(30):
+            lbl = np.argmin(np.abs(np.array(vals)[:, None] - c[None, :]), axis=1)
+            for j in range(len(c)):
+                if (lbl == j).any(): c[j] = np.array(vals)[lbl == j].mean()
+        return c
+    ys = [(c[2] + c[3]) / 2 / F for c in comps]; xs = [(c[0] + c[1]) / 2 / F for c in comps]
+    RY = kmeans(ys, RY); CX = kmeans(xs, CX); print('righe y', [round(v) for v in RY], 'colonne x', [round(v) for v in CX])
+    for box in comps:
+        cy_, cx_ = (box[2] + box[3]) / 2 / F, (box[0] + box[1]) / 2 / F
+        r = int(np.argmin(np.abs(RY - cy_))); c_ = int(np.argmin(np.abs(CX - cx_)))
+        o = cell.get((r, c_)); cell[(r, c_)] = box if o is None else (min(o[0], box[0]), max(o[1], box[1]), min(o[2], box[2]), max(o[3], box[3]))
     for r, name in enumerate(ROWS):
         key = name
-        crops = [cell[(r, c_)] for c_ in range(6) if (r, c_) in cell]; print(name, len(crops))
+        crops = [cell[(r, c_)] for c_ in range(6) if (r, c_) in cell]; print(name, len(crops), [c_ for c_ in range(6) if (r, c_) not in cell])
         # scala: stessa dimensione del personaggio nelle pose ferme
         idle_key = 'fox' if name == 'fox' else name
         sp = json.loads(re.search(r'"%s":(\[\[.*?\]\])' % idle_key, spr).group(1)) if name != 'fox' and name != 'soldier' else None
