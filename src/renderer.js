@@ -423,8 +423,12 @@
     const base = name.replace(/^gelo_/, '').replace(/_run$/, '');
     if (!(base in BODYHUE) || (!L.bi && !L.ai && !L.ei)) return img;
     const key = name + '|' + L.bi + L.ai + L.ei; if (TINTS[key]) return TINTS[key];
-    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
-    const id = x.getImageData(0, 0, cv.width, cv.height), d = id.data;
+    let cv, x, id;
+    try {                                                                    // aprendo il file da disco (file://) il browser blocca la lettura dei pixel: in quel caso resta lo sprite originale
+      cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+      id = x.getImageData(0, 0, cv.width, cv.height);
+    } catch (err) { return (TINTS[key] = img); }
+    const d = id.data;
     const bt = hexHSL(LOOKS.bodies[L.bi][2]), at = hexHSL(LOOKS.accents[L.ai][2]), et = hexHSL(LOOKS.eyes[L.ei][2]), bh = BODYHUE[base];
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 8) continue;
