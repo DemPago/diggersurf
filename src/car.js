@@ -131,9 +131,14 @@
   function lg(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
 
   // sfondo dipinto del molo (immagine), con un leggero ondeggiare e qualche gabbiano
+  let BGBLUR = null;
   function drawBGImage(c, F, VW, VH) {
-    const img = DS.Assets.get('dock');
+    let img = DS.Assets.get('dock');
     if (!img) return false;
+    if (!BGBLUR) {                                                       // sfondo leggermente sfocato (profondità di campo): l'auto resta a fuoco
+      BGBLUR = img; try { const cv = document.createElement('canvas'); cv.width = 1600; cv.height = Math.round(1600 * img.height / img.width); const x = cv.getContext('2d'); x.filter = 'blur(3px)'; x.drawImage(img, -8, -8, cv.width + 16, cv.height + 16); if (x.filter === 'blur(3px)') BGBLUR = cv; } catch (e) {}
+    }
+    img = BGBLUR;
     const t = F.t, ih = Math.max(780, VW * img.height / img.width), iw = ih * img.width / img.height, oy = GROUND - 0.793 * ih, ox = -(iw - VW) / 2 + Math.sin(t * 0.2) * 10;
     c.drawImage(img, ox, oy, iw, ih);
     if (oy + ih < VH) { c.drawImage(img, 0, img.height - 4, img.width, 4, ox, oy + ih - 1, iw, VH - oy - ih + 2); }
@@ -192,7 +197,7 @@
     if (!img || !bbs) return false;
     const d = clamp(1 - F.hp / F.max, 0, 1), fr = Math.min(11, Math.floor(d * 12)), b = bbs[fr];
     const cw = img.width / 4, ch = img.height / 3, sq = 1 - 0.025 * F.bn, W = 430, k = W / (bbs[0][2] - bbs[0][0]);
-    c.save(); c.translate(cx + F.rk + rnd(-1, 1) * F.shake * 0.4, GROUND);
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.translate(cx + F.rk + rnd(-1, 1) * F.shake * 0.4, GROUND);
     c.fillStyle = 'rgba(30,20,50,0.4)'; c.beginPath(); c.ellipse(0, 8, 250, 20, 0, 0, TAU); c.fill();
     c.scale(1, sq);
     c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - ((b[0] + b[2]) / 2 - cw / 2)) * k, (-ch / 2 - (b[3] - ch / 2)) * k + 6, cw * k, ch * k);
