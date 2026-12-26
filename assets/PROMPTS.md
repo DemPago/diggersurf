@@ -26,3 +26,7 @@ Ogni nemico = una sola immagine. Nome file e soggetto:
 | e_saw | spinning circular saw blade, steel with orange warning stripes |
 
 Poi: `python tools/strip_bg.py skiff=file1.jpeg barge=file2.jpeg ...` e pubblica.
+
+## Armatura (da rifare)
+L'armatura attuale è un cilindro con un'estremità aperta: sul corpo sembra un tubo. Meglio una corazza vista di lato, chiusa, che avvolge il dorso/fianco:
+> Cartoon game sprite sheet, 4x3 grid of 12 poses, white background, same style as the helmet sheet. A rounded steel back-plate / shell armor seen from the side, curved like a turtle shell, closed (no hollow opening), riveted bands, a few spikes on top. Poses: intact, intact slightly different angles x3, electric blue glow, golden, scratched, cracked, hit flash, glowing red hot, breaking apart, shattered.

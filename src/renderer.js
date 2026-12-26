@@ -454,7 +454,7 @@
     c.save(); c.translate(0, 0); c.rotate(wv);
     if (lvl >= 3 && (P.shield || 0) > 0) {
       const sh = P.shield || 0;
-      if (aImg) gearCell(c, aImg, P.inv > 1.2 ? 8 : sh >= 3 ? 6 : sh === 2 ? 6 : 7, bx - hs * 1.5, by + hs * 0.5, hs * 52, 0);
+      if (aImg) gearCell(c, aImg, P.inv > 1.2 ? 8 : sh >= 3 ? 6 : sh === 2 ? 6 : 7, bx + hs * 0.5, by + hs * 0.2, hs * 42, -0.06);
       else {
         c.save(); c.translate(bx, by); c.scale(hs * 0.7, hs * 0.7);
         armorSet(c, () => { c.beginPath(); c.ellipse(0, 0, 26, 17, 0, 0, TAU); }, lvl, sh, { x: -14, sx: 12, sy: -14 });

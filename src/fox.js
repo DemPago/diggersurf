@@ -287,7 +287,33 @@
     }
   }
 
+  // sprite dei soldati: 0 base, 1 pattuglia, 2 mira, 3 sparo, 4 corsa, 5 in ginocchio, 6 granata, 7 spaventato, 8 colpito, 9 stordito, 10 ko, 11 saluto
+  function sheetDraw(c, img, bbs, fr, K, bob) {
+    const cw = img.width / 4, ch = img.height / 3, b = bbs[fr], cx = (b[0] + b[2]) / 2 - cw / 2, fy = b[3] - ch / 2;
+    c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - (bob || 0), cw * K, ch * K);
+  }
+  function drawSoldierSprite(c, s, sx, t) {
+    const img = DS.Assets.get('soldier'), bbs = DS.SPR && DS.SPR.soldier;
+    if (!img || !bbs) return false;
+    let fr, bob = 0;
+    if (s.dead) fr = 10;
+    else if (s.type === 'nade') fr = s.state === 'aim' ? 6 : !s.alert && s.det > 0.45 ? 7 : 0;
+    else if (s.state === 'aim') fr = s.onPlat ? 5 : (Math.floor(t * 7 + s.x) % 7 === 0 ? 3 : 2);
+    else if (s.alert) fr = 0;
+    else if (s.det > 0.45) fr = 7;
+    else if (Math.abs(s.vx) > 1) { fr = 1; bob = Math.abs(Math.sin(s.anim * 11)) * 2.5; }
+    else fr = 0;
+    c.save(); c.translate(sx, s.gy);
+    if (s.dead) { c.globalAlpha = clamp(1 - s.deadT / 1.2, 0, 1); if (c.globalAlpha <= 0) { c.restore(); return true; } }
+    else { c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 26, 4.5, 0, 0, TAU); c.fill(); }
+    c.scale(s.face, 1); sheetDraw(c, img, bbs, fr, s.type === 'helm' ? 0.43 : 0.41, bob);
+    if (s.type === 'helm' && !s.dead) { c.fillStyle = 'rgba(160,175,200,0.9)'; }
+    if (s.state === 'aim' && s.alert && !s.dead) { c.scale(s.face, 1); c.fillStyle = '#ff5a4a'; c.font = '800 34px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = OL; c.strokeText('!', 0, -122); c.fillText('!', 0, -122); }
+    c.restore();
+    return true;
+  }
   function drawSoldier(c, s, sx, t) {
+    if (drawSoldierSprite(c, s, sx, t)) return;
     c.save(); c.translate(sx, s.gy);
     if (s.dead) { c.globalAlpha = clamp(1 - s.deadT / 1.2, 0, 1); c.translate(0, Math.min(s.deadT * 160, 8)); c.rotate(Math.min(s.deadT * 6, 1.5) * -s.face); if (c.globalAlpha <= 0) { c.restore(); return; } }
     c.scale(s.face, 1);
@@ -509,6 +535,13 @@
       const bg2 = ctx.createLinearGradient(0, GROUND - 92, 0, GROUND); bg2.addColorStop(0, 'rgba(' + col + ',0.5)'); bg2.addColorStop(1, 'rgba(' + col + ',0.16)');
       ctx.beginPath(); ctx.moveTo(sx, GROUND - 92); ctx.lineTo(gx - 70, GROUND); ctx.lineTo(gx + 70, GROUND); ctx.closePath(); ctx.fillStyle = bg2; ctx.fill();
       ctx.beginPath(); ctx.ellipse(gx, GROUND - 2, 70, 9, 0, 0, TAU); ctx.fillStyle = 'rgba(' + col + ',0.45)'; ctx.fill();
+      const timg = DS.Assets.get('turret'), tb = DS.SPR && DS.SPR.turret;
+      if (timg && tb) {
+        const fr = T.burst > 0 ? (Math.floor(t * 20) % 2 ? 4 : 5) : hot ? 9 : T.lit ? 3 : Math.floor(t * 0.5 + T.x) % 2 ? 1 : 0;
+        ctx.save(); ctx.translate(sx, GROUND); ctx.scale(gx >= sx ? 1 : -1, 1); sheetDraw(ctx, timg, tb, fr, 0.46, 0); ctx.restore();
+        glow(ctx, sx, GROUND - 82, 40, 'rgba(' + col + ',1)', 0.5);
+        continue;
+      }
       rr(ctx, sx - 30, GROUND - 64, 60, 64, 6); fsx(ctx, '#56657c', 3.4);
       ctx.fillStyle = '#7a8aa4'; ctx.fillRect(sx - 26, GROUND - 60, 52, 6); ctx.fillStyle = '#ffd34f'; for (let k = 0; k < 3; k++) ctx.fillRect(sx - 22 + k * 16, GROUND - 14, 10, 6);
       const ang = Math.atan2(GROUND - (GROUND - 92), gx - sx);
