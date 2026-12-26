@@ -153,10 +153,11 @@
     const jp = J && !F.jumpHeld;
     if (jp) F.jumpBuf = 0.12;
     if (F.on) F.dj = false;
+    F.djT = Math.max(0, (F.djT || 0) - dt);
     F.jumpHeld = !!J; F.jumpBuf -= dt; F.coyote = F.on ? 0.1 : F.coyote - dt;
     if (F.jumpBuf > 0 && F.coyote > 0) { F.vy = -900; F.on = false; F.coyote = 0; F.jumpBuf = 0; A.sfx('splash'); puff(F, F.x, F.y, 4, '#d8c8a0'); }
     else if (jp && !F.on && F.coyote <= 0 && !F.dj) {                          // doppio salto: una volta sola in aria
-      F.dj = true; F.vy = -820; F.jumpBuf = 0; A.sfx('splash'); puff(F, F.x, F.y - 10, 6, '#e8f4ff');
+      F.dj = true; F.djT = 0.42; F.vy = -820; F.jumpBuf = 0; A.sfx('splash'); puff(F, F.x, F.y - 10, 6, '#e8f4ff'); if ((F.djN = (F.djN || 0) + 1) <= 4) text(F, F.x, F.y - 100, 'DOPPIO SALTO!', '#9ae8ff', 24);
       F.parts.push({ x: F.x, y: F.y - 8, vx: 0, vy: -250, life: 0.28, r: 46, col: 'rgba(210,240,255,0.4)' });
     }
     if (!J && F.vy < -300) F.vy += 2600 * dt;     // salto corto se lasci il tasto
@@ -576,7 +577,7 @@
     c.save(); c.translate(sx, F.y);
     if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 34, 5, 0, 0, TAU); c.fill();
-    c.scale(F.face, 1); c.rotate(air ? clamp(F.vy / 2200, -0.3, 0.35) : run ? -0.02 : 0);
+    c.scale(F.face, 1); c.rotate((air ? clamp(F.vy / 2200, -0.3, 0.35) : run ? -0.02 : 0) - (F.djT > 0 ? (1 - F.djT / 0.42) * TAU : 0));
     const put = (fr, al) => {
       const b = bbs[fr], cx = (b[0] + b[2]) / 2 - cw / 2, fy = b[3] - ch / 2;
       c.globalAlpha *= al; c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - bob, cw * K, ch * K); c.globalAlpha /= al;
@@ -740,7 +741,7 @@
     $('progress').firstElementChild.style.width = Math.min(100, (F.x / F.finish) * 100) + '%';
     $('plabel').textContent = 'Verso la bandiera · ' + (F.spotted ? 'scoperto ' + F.spotted + ' volte' : 'mai scoperto: bonus FANTASMA');
     $('goalnote').textContent = F.power > 0 ? 'SUPER VOLPE! ' + Math.ceil(F.power) : F.crouch ? 'FURTIVO' : '';
-    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SPAZIO: salta (due volte = doppio salto) · pesta i soldati alle spalle · C: palla di energia' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
+    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SU o SPAZIO: salta · premilo di nuovo in aria: DOPPIO SALTO · pesta i soldati alle spalle · C: palla di energia' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none';
     $('bossbar').classList.add('hidden');
   }

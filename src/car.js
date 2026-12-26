@@ -101,8 +101,9 @@
     const want = (R ? 1 : 0) - (L ? 1 : 0);
     F.vx += (want * 400 - F.vx) * Math.min(1, dt * 12);
     if (F.on) F.dj = false;
+    F.djT = Math.max(0, (F.djT || 0) - dt);
     if (J && !F.jumpHeld && F.on) { F.vy = -940; F.on = false; F.onCar = false; A.sfx('splash'); }
-    else if (J && !F.jumpHeld && !F.on && !F.dj) { F.dj = true; F.vy = -840; A.sfx('splash'); F.parts.push({ x: F.x, y: F.y - 8, vx: 0, vy: -250, life: 0.28, r: 46, col: 'rgba(210,240,255,0.4)' }); }
+    else if (J && !F.jumpHeld && !F.on && !F.dj) { F.dj = true; F.djT = 0.42; F.vy = -840; A.sfx('splash'); text(F, F.x, F.y - 100, 'DOPPIO SALTO!', '#9ae8ff', 24); F.parts.push({ x: F.x, y: F.y - 8, vx: 0, vy: -250, life: 0.28, r: 46, col: 'rgba(210,240,255,0.4)' }); }
     F.jumpHeld = !!J;
     if (!J && F.vy < -300) F.vy += 2600 * dt;
     const prevY = F.y; F.vy += 2300 * dt; F.x = clamp(F.x + F.vx * dt, 70, VW - 70);
@@ -330,7 +331,7 @@
     drawBG(ctx, F, VW, VH);
     drawCar(ctx, F, cx);
     // ---- volpe e mosse
-    const fx = { shoot: F.shoot, en: F.en, t: F.t, vx: F.vx, vy: F.vy, on: F.on, face: F.face, inv: 0, atk: F.atk > 0, power: F.meter >= 100 ? 1 : 0, y: F.y };
+    const fx = { djT: F.djT, shoot: F.shoot, en: F.en, t: F.t, vx: F.vx, vy: F.vy, on: F.on, face: F.face, inv: 0, atk: F.atk > 0, power: F.meter >= 100 ? 1 : 0, y: F.y };
     const lunge = F.atk > 0 ? Math.sin((1 - F.atk / F.atkT) * Math.PI) : 0;
     ctx.save(); ctx.translate(lunge * (F.atkType === 2 ? 70 : 34) * F.face, 0);
     DS.Fox.drawFox(ctx, fx, F.x); DS.Fox.drawOrbs(ctx, F, 0);
@@ -388,7 +389,7 @@
   function hud(G, $) {
     const F = G.fox;
     $('hearts').innerHTML = ''; $('score').textContent = ''; $('progress').classList.add('hidden'); $('goalnote').textContent = '';
-    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta (anche due volte!) · SPAZIO: pugni e calci · X: mossa speciale a barra piena · C: palla di energia' : '';
+    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta · SU di nuovo in aria: DOPPIO SALTO · SPAZIO: pugni e calci · X: mossa speciale a barra piena · C: palla di energia' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none'; $('bossbar').classList.add('hidden');
   }
 
