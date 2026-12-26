@@ -244,8 +244,38 @@
     c.lineTo(VW + 10, GROUND + 4); c.closePath(); c.fillStyle = col; c.fill();
   }
 
+  function wire(c, VW, cam) {
+    // filo spinato
+    const w0 = Math.floor((cam - 200) / 700);
+    for (let k = w0; k < w0 + VW / 700 + 2; k++) {
+      const x = k * 700 + 330 - cam;
+      c.strokeStyle = '#3a2f26'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, GROUND); c.lineTo(x, GROUND - 56); c.moveTo(x + 120, GROUND); c.lineTo(x + 120, GROUND - 56); c.stroke();
+      c.strokeStyle = '#a8a8b8'; c.lineWidth = 2; c.beginPath();
+      for (let j = 0; j <= 12; j++) { const xx = x + j * 10; c.lineTo(xx, GROUND - 44 + (j % 2 ? 8 : -8)); } c.stroke();
+    }
+  }
+  // sfondo dipinto (fabbrica al tramonto): ripetuto a specchio, scorre piano, leggermente sfocato per tenere a fuoco chi gioca
+  let BGF = null;
+  function drawBGImage(c, F, VW, VH) {
+    let img = DS.Assets.get('factory');
+    if (!img) return false;
+    if (!BGF) {
+      BGF = img; try { const cv = document.createElement('canvas'); cv.width = 1600; cv.height = Math.round(1600 * img.height / img.width); const x = cv.getContext('2d'); x.filter = 'blur(2px)'; x.drawImage(img, -6, -6, cv.width + 12, cv.height + 12); if (x.filter === 'blur(2px)') BGF = cv; } catch (e) {}
+    }
+    img = BGF;
+    const ih = 800, iw = ih * img.width / img.height, oy = GROUND - 0.9 * ih, off = F.camX * 0.3;
+    const i0 = Math.floor(off / iw);
+    for (let i = i0; i <= i0 + Math.ceil(VW / iw) + 1; i++) {
+      const x = i * iw - off;
+      c.save(); if (i % 2) { c.translate(x + iw, 0); c.scale(-1, 1); c.drawImage(img, 0, oy, iw, ih); } else c.drawImage(img, x, oy, iw, ih); c.restore();
+    }
+    if (oy + ih < VH) { c.fillStyle = '#16141c'; c.fillRect(0, oy + ih - 1, VW, VH - oy - ih + 2); }
+    c.fillStyle = 'rgba(10,8,20,0.18)'; c.fillRect(0, 0, VW, VH);
+    return true;
+  }
   function drawBG(c, F, VW, VH) {
     const def = F.def, cam = F.camX, t = F.t;
+    if (drawBGImage(c, F, VW, VH)) { wire(c, VW, cam); return; }
     const g = c.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, def.sky[0]); g.addColorStop(0.6, def.sky[1]); g.addColorStop(1, def.sky[2]);
     c.fillStyle = g; c.fillRect(0, 0, VW, VH);
     glow(c, VW * 0.72 - cam * 0.02, 360, 340, 'rgba(255,220,160,0.9)', 0.55);
@@ -277,14 +307,7 @@
       c.fillStyle = 'rgba(20,12,10,0.35)'; c.beginPath(); c.ellipse(x, GROUND + 26 + hash(k + 3) * 100, 5 + h * 9, 2 + h * 3, 0, 0, TAU); c.fill();
       if (h > 0.7) { c.strokeStyle = '#8a7a4a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, GROUND + 8); c.lineTo(x - 3, GROUND - 4); c.moveTo(x + 4, GROUND + 8); c.lineTo(x + 6, GROUND - 6); c.stroke(); }
     }
-    // filo spinato
-    const w0 = Math.floor((cam - 200) / 700);
-    for (let k = w0; k < w0 + VW / 700 + 2; k++) {
-      const x = k * 700 + 330 - cam;
-      c.strokeStyle = '#3a2f26'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, GROUND); c.lineTo(x, GROUND - 56); c.moveTo(x + 120, GROUND); c.lineTo(x + 120, GROUND - 56); c.stroke();
-      c.strokeStyle = '#a8a8b8'; c.lineWidth = 2; c.beginPath();
-      for (let j = 0; j <= 12; j++) { const xx = x + j * 10; c.lineTo(xx, GROUND - 44 + (j % 2 ? 8 : -8)); } c.stroke();
-    }
+    wire(c, VW, cam);
   }
 
   // sprite dei soldati: 0 base, 1 pattuglia, 2 mira, 3 sparo, 4 corsa, 5 in ginocchio, 6 granata, 7 spaventato, 8 colpito, 9 stordito, 10 ko, 11 saluto
