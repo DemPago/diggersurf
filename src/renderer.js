@@ -322,25 +322,88 @@
   }
   const FORMS = {
     fish(c, P, t) {
-      const sp = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1), wag = Math.sin(t * (9 + sp * 12)) * (5 + sp * 7);
-      c.beginPath(); c.moveTo(-24, 0);
-      c.quadraticCurveTo(-38, -3 + wag * 0.3, -58, -24 + wag); c.quadraticCurveTo(-47, -2 + wag * 0.4, -53, 3 + wag * 0.4);
-      c.quadraticCurveTo(-47, 6 + wag * 0.4, -58, 24 + wag); c.quadraticCurveTo(-38, 3 + wag * 0.3, -24, 0); fs(c, TURBO, 3);
-      quills(c, [[10, -15, -24, -46, 14], [-2, -17, -38, -40, 14], [-14, -16, -48, -28, 12], [21, -12, -8, -44, 12]]);
-      c.beginPath(); ell(c, 0, 0, 35, 20); fs(c, lg(c, 0, -20, 0, 20, BLUE), 3.4);
-      c.save(); c.beginPath(); ell(c, 0, 0, 34, 19); c.clip();
-      c.beginPath(); ell(c, 8, 15, 34, 11); c.fillStyle = CREAM; c.fill(); c.restore();
-      c.beginPath(); c.moveTo(-16, -6); c.quadraticCurveTo(4, -13, 26, -8); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.65)'; c.stroke();
-      c.save(); c.translate(-4, 8); c.rotate(Math.sin(t * 10) * 0.3);
-      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-16, 6, -26, 20); c.quadraticCurveTo(-4, 16, 6, 3); c.closePath(); fs(c, TURBO, 2.6);
-      c.beginPath(); c.moveTo(-18, 12); c.lineTo(-26, 20); c.lineTo(-8, 15); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.restore();
-      gear(c, P.lvl, 'fish', P.shield);
-      smugEye(c, 17, -6, 6.6, BLUE[1]);
-      // ghigno storto con dentino
-      c.beginPath(); c.moveTo(33, 3); c.quadraticCurveTo(27, 14, 14, 8.5); c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = OL; c.stroke();
-      c.beginPath(); c.moveTo(14, 8.5); c.lineTo(11, 5.5); c.lineWidth = 2.6; c.stroke();
-      c.beginPath(); c.moveTo(26, 9.4); c.lineTo(24, 14); c.lineTo(29.6, 8.2); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = OL; c.stroke();
-      c.beginPath(); c.ellipse(0, 0, 31, 17.5, 0, Math.PI * 1.08, Math.PI * 1.55); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 2.4; c.stroke();
+      const sp = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1), f = Math.sin(t * (8 + sp * 12)), wag = f * (4 + sp * 8);
+      const lvl = P.lvl || 1, sh = P.shield || 0, gold = lvl >= 5;
+      const OLc = OL;
+      // ---- pinna caudale: a forchetta, trasparente, con raggi
+      c.save(); c.translate(-40, 0); c.rotate(f * 0.12);
+      c.beginPath(); c.moveTo(0, -3); c.bezierCurveTo(-10, -6, -22, -22 + wag * 0.4, -40, -33 + wag); c.bezierCurveTo(-33, -17, -30, -7, -27, 0);
+      c.bezierCurveTo(-30, 7, -33, 17, -40, 33 + wag); c.bezierCurveTo(-22, 22 + wag * 0.4, -10, 6, 0, 3); c.closePath();
+      fs(c, lg(c, 0, 0, -40, 0, ['#ff7a1a', '#ffa83a', '#ffd877']), 2.8);
+      c.save(); c.clip(); c.strokeStyle = 'rgba(150,50,0,0.35)'; c.lineWidth = 1.2;
+      for (let i = -5; i <= 5; i++) { c.beginPath(); c.moveTo(-2, i * 0.8); c.lineTo(-40, i * 6.2 + wag * (i > 0 ? 1 : -1) * 0.5); c.stroke(); }
+      c.restore(); c.restore();
+      // ---- pinna dorsale: cresta di raggi spinosi con membrana
+      c.beginPath(); c.moveTo(24, -19); c.lineTo(15, -47); c.quadraticCurveTo(12, -33, 8, -29); c.lineTo(-1, -50); c.quadraticCurveTo(-4, -34, -9, -27); c.lineTo(-19, -43);
+      c.quadraticCurveTo(-20, -30, -25, -21); c.quadraticCurveTo(0, -27, 24, -19); c.closePath();
+      fs(c, lg(c, 0, -50, 0, -20, ['#ff8a2a', '#2a56d0', '#1a3a9a']), 2.6);
+      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.2; for (const [x, y] of [[15, -47], [-1, -50], [-19, -43]]) { c.beginPath(); c.moveTo(x, y + 2); c.lineTo(x * 0.5 + 4, -21); c.stroke(); }
+      // ---- pinna anale e ventrale
+      c.beginPath(); c.moveTo(-14, 14); c.quadraticCurveTo(-20, 22, -32, 26); c.quadraticCurveTo(-26, 16, -24, 9); c.closePath(); fs(c, '#ff9a2a', 2.4);
+      // ---- corpo: sagoma affusolata da pesce veloce
+      const body = () => {
+        c.beginPath(); c.moveTo(47, 3);
+        c.bezierCurveTo(46, -6, 38, -14, 26, -18); c.bezierCurveTo(14, -24, -6, -24, -20, -15); c.bezierCurveTo(-30, -10, -36, -6, -43, -3);
+        c.lineTo(-43, 4); c.bezierCurveTo(-36, 7, -28, 11, -18, 15); c.bezierCurveTo(-4, 22, 20, 21, 32, 14); c.bezierCurveTo(40, 10, 46, 7, 47, 3); c.closePath();
+      };
+      body(); fs(c, lg(c, 0, -24, 0, 21, ['#143a9e', '#2a6ae0', '#4ea4ff', '#a8d8ff', '#ffe8c8', '#fff4e0']), 3.4);
+      c.save(); body(); c.clip();
+      // scaglie
+      c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 1.2;
+      for (let r = 0; r < 6; r++) for (let q = 0; q < 12; q++) { const x = -34 + q * 7.2 + (r % 2) * 3.6, y = -16 + r * 6.2; c.beginPath(); c.arc(x, y, 4.4, 0.15, Math.PI - 0.15); c.stroke(); }
+      // ombra sul ventre e luce di taglio sulla schiena
+      const sg = c.createLinearGradient(0, -2, 0, 22); sg.addColorStop(0, 'rgba(20,40,110,0)'); sg.addColorStop(1, 'rgba(20,40,110,0.28)'); c.fillStyle = sg; c.fillRect(-50, -2, 100, 30);
+      c.beginPath(); c.moveTo(-30, -2); c.bezierCurveTo(-8, -9, 18, -10, 40, -2); c.lineWidth = 3.2; c.strokeStyle = 'rgba(255,150,40,0.9)'; c.stroke();   // striscia arancio da velocista
+      c.beginPath(); c.moveTo(-26, -5); c.bezierCurveTo(-8, -12, 14, -13, 34, -7); c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.stroke();
+      c.restore();
+      body(); c.lineWidth = 3.4; c.strokeStyle = OLc; c.stroke();
+      c.beginPath(); c.moveTo(-18, -17); c.bezierCurveTo(-4, -26, 12, -26, 26, -19.5); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.stroke();
+      // ---- opercolo (guancia)
+      c.beginPath(); c.moveTo(22, -14); c.bezierCurveTo(14, -8, 13, 4, 20, 13); c.lineWidth = 2.4; c.strokeStyle = 'rgba(15,30,90,0.75)'; c.stroke();
+      c.beginPath(); c.moveTo(25, -12); c.bezierCurveTo(19, -6, 18, 3, 23, 10); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,0.4)'; c.stroke();
+      // ---- armatura (livello 3+): placche segmentate che seguono il corpo
+      if (lvl >= 3 && sh > 0) {
+        const dmg = clamp(3 - sh, 0, 3), st = gold ? ['#fff1a8', '#e8b83a', '#8a5e12'] : ['#f2f6fc', '#a9b8cc', '#56657c'];
+        c.save(); body(); c.clip();
+        for (let i = 0; i < 3; i++) {
+          if (dmg >= 2 && i === 1) continue;                       // pezzo saltato via
+          const x = -10 + i * 8;                                       // lamelle sovrapposte, come un'armatura vera
+          c.beginPath(); c.moveTo(x, -22); c.quadraticCurveTo(x - 5, 0, x, 22); c.lineTo(x + 14, 22); c.quadraticCurveTo(x + 9, 0, x + 14, -22); c.closePath();
+          fs(c, lg(c, x, 0, x + 14, 0, [st[2], st[1], st[0], st[1]]), 2.6);
+          c.beginPath(); c.moveTo(x + 2, -18); c.quadraticCurveTo(x - 2, 0, x + 2, 18); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,0.55)'; c.stroke();
+          c.beginPath(); c.arc(x + 9, -10, 1.5, 0, TAU); c.arc(x + 9, 10, 1.5, 0, TAU); c.fillStyle = st[2]; c.fill();
+        }
+        if (dmg >= 1) { c.strokeStyle = OLc; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, -12); c.lineTo(4, -4); c.lineTo(1, 2); c.moveTo(18, 6); c.lineTo(14, 12); c.stroke(); c.fillStyle = 'rgba(60,40,30,0.25)'; c.beginPath(); c.arc(6, 8, 5, 0, TAU); c.fill(); }
+        if (dmg >= 2) { c.strokeStyle = OLc; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-6, -14); c.lineTo(-2, 0); c.lineTo(-7, 12); c.stroke(); }
+        c.restore();
+        if (lvl >= 4 && dmg < 2) { c.beginPath(); c.moveTo(12, -17); c.lineTo(2, -35); c.lineTo(20, -21); c.closePath(); fs(c, st[1], 2.4); }   // spallaccio a spuntone
+      }
+      // ---- pinna pettorale
+      c.save(); c.translate(10, 7); c.rotate(0.15 + Math.sin(t * 7) * 0.12);
+      c.beginPath(); c.moveTo(2, -2); c.bezierCurveTo(-8, 0, -22, 8, -31, 21); c.bezierCurveTo(-16, 19, -4, 15, 6, 8); c.closePath(); fs(c, lg(c, 0, 0, -31, 21, ['#ff9a2a', '#ffc95a', '#ffffff']), 2.6);
+      c.strokeStyle = 'rgba(150,50,0,0.35)'; c.lineWidth = 1; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, 2); c.lineTo(-26 + i * 3, 17 + i * 1.2); c.stroke(); } c.restore();
+      // ---- occhio grande e furbo
+      c.beginPath(); c.ellipse(31, -6, 8.6, 8.2, 0, 0, TAU); fs(c, '#fff', 2.6);
+      c.beginPath(); c.arc(33, -5.6, 5.4, 0, TAU); fs(c, lg(c, 33, -11, 33, 0, ['#0d8a4a', '#39e08a', '#c8ffa8']), 1.6);
+      c.beginPath(); c.arc(34.2, -5.4, 2.7, 0, TAU); c.fillStyle = '#0a0a1c'; c.fill();
+      c.beginPath(); c.arc(32, -8, 1.9, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(35.4, -3, 0.9, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(21.5, -9); c.quadraticCurveTo(31, -17.5, 40.5, -8.5); c.lineTo(40.5, -5.5); c.quadraticCurveTo(31, -9.6, 21.5, -5.5); c.closePath(); fs(c, '#2a6ae0', 2.4);   // palpebra pesante = sguardo furbo
+      c.beginPath(); c.moveTo(21, -17); c.quadraticCurveTo(31, -25, 42, -14); c.lineWidth = 3.6; c.lineCap = 'round'; c.strokeStyle = OLc; c.stroke();                                  // sopracciglio inarcato
+      // ---- bocca: ghigno storto con zanna
+      c.beginPath(); c.moveTo(47, 4); c.bezierCurveTo(43, 10, 36, 11, 31, 8); c.lineWidth = 2.8; c.strokeStyle = OLc; c.stroke();
+      c.beginPath(); c.moveTo(39.5, 9.6); c.lineTo(38.4, 14.2); c.lineTo(35.2, 9.4); c.closePath(); fs(c, '#fff', 1.6);
+      c.beginPath(); c.arc(45.5, -0.5, 1.4, 0, TAU); c.fillStyle = OLc; c.fill();
+      // ---- elmo (livello 2+)
+      if (lvl >= 2) {
+        const st = gold ? ['#fff1a8', '#e8b83a', '#8a5e12'] : ['#f2f6fc', '#a9b8cc', '#56657c'], big = lvl >= 4;
+        const n = big ? 5 : 3, sl = big ? 15 : 9;
+        for (let i = 0; i < n; i++) { const x = 8 + i * (22 / (n - 1)), y = -20.5 + Math.abs(i - (n - 1) / 2) * 0.9; c.beginPath(); c.moveTo(x - 3.4, y + 1); c.lineTo(x - 1 - i * 0.8 + 2, y - sl); c.lineTo(x + 3.4, y + 1); c.closePath(); fs(c, st[1], 2.2); }
+        c.beginPath(); c.moveTo(43, -8); c.bezierCurveTo(42, -17, 33, -23, 21, -22.5); c.bezierCurveTo(12, -22, 7, -17, 9, -9); c.lineTo(17, -10.5); c.lineTo(30, -12); c.lineTo(43, -8); c.closePath();
+        fs(c, lg(c, 0, -24, 0, -8, st), 3);
+        c.beginPath(); c.moveTo(30, -21); c.quadraticCurveTo(36, -17, 41, -10); c.lineWidth = 3.2; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.stroke();
+        c.beginPath(); c.moveTo(43, -8); c.lineTo(46, -1); c.lineTo(41, -5); c.closePath(); fs(c, st[1], 2);     // protezione del naso
+        if (gold) for (const sd of [0, 1]) { c.beginPath(); c.moveTo(14 + sd * 5, -21); c.quadraticCurveTo(2 + sd * 6, -32, 6 + sd * 6, -46); c.quadraticCurveTo(14 + sd * 6, -33, 20 + sd * 5, -21); c.closePath(); fs(c, '#ffd34f', 2.4); }
+      }
     },
     mole(c, P, t) {
       quills(c, [[2, -19, -32, -48, 14], [-9, -21, -44, -40, 14], [-20, -19, -52, -28, 12], [13, -17, -16, -47, 12]]);
@@ -1224,5 +1287,5 @@
     }
   }
 
-  DS.Render = { draw, shade };
+  DS.Render = { draw, shade, forms: FORMS };
 })();
