@@ -426,26 +426,31 @@
     c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * chh, cw, chh, -w / 2, -h / 2, w, h); c.restore();
   }
   function drawSprite(form, c, P, t) {
-    const key = form + '_' + (L.gender === 'f' ? 'f' : 'm'), img = DS.Assets.get('gelo_' + key), po = POSES[form];
+    let key = form + '_' + (L.gender === 'f' ? 'f' : 'm'), img = DS.Assets.get('gelo_' + key); const po = POSES[form];
     if (!img || !po) return false;
+    const runImg = DS.Assets.get('gelo_' + key + '_run'), spN = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
+    const runMode = !!runImg && P.frame == null && !(P.inv > 1.2) && !(P.power > 0) && !P.dive && !(P.boostT > 0) && (P._rm ? spN > 0.1 : spN > 0.2);
+    P._rm = runMode;
+    if (runMode) { key += '_run'; img = runImg; }
     const cw = img.width / 4, ch = img.height / 3, lvl = P.lvl || 1;
     const spNow = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
     P._sp = (P._sp == null ? spNow : P._sp + (spNow - P._sp) * 0.12);        // velocità "morbida": niente cambi bruschi idle/nuoto
     const sp = P._sp;
     let ft, still = false;
-    if (P.frame != null) { ft = P.frame; still = true; }
+    if (runMode) ft = Math.floor(t * (9 + spN * 8)) % 6;
+    else if (P.frame != null) { ft = P.frame; still = true; }
     else if (P.inv > 1.2) { ft = 6; still = true; }
     else if (P.power > 0) { ft = 9; still = true; }
     else if (P.dive) { ft = po.dive[0]; still = true; }
     else if (P.boostT > 0) ft = po.boost[0];
     else if (form === 'bird' || form === 'dragon') { const cyc = sp < 0.1 ? po.idle : po.move; ft = cyc[Math.floor(t * (sp < 0.1 ? 3 : 6 + sp * 4)) % cyc.length]; }
     else { P._mv = sp > (P._mv ? 0.2 : 0.35); ft = P._mv ? po.move[1] : po.idle[0]; }
-    const pb = still && P.frame != null ? { a: ft, b: ft, m: 1 } : DS.poseBlend(P, 'g', ft, t, 0.11);
+    const pb = (still && P.frame != null) || runMode ? { a: ft, b: ft, m: 1 } : DS.poseBlend(P, 'g', ft, t, 0.11);
     let fa = pb.a, fb = pb.b === pb.a ? null : pb.b, mix = pb.m;
     const dw = 150, u = dw / cw, dh = ch * u;
     const A = anchors(key, fa, cw, ch, u, po), B = fb != null ? anchors(key, fb, cw, ch, u, po) : null;
     const ox = (A ? A.ox : 0) * (1 - mix) + (B ? B.ox : 0) * mix, oy = (A ? A.oy : 0) * (1 - mix) + (B ? B.oy : 0) * mix;
-    const wv = still ? 0 : Math.sin(t * (5 + sp * 6)) * (0.02 + 0.075 * sp), bob = still ? 0 : Math.sin(t * 2.2) * 2.2 * (1 - sp * 0.6);
+    const wv = still ? 0 : runMode ? Math.sin(t * 9) * 0.015 : Math.sin(t * (5 + sp * 6)) * (0.02 + 0.075 * sp), bob = still ? 0 : Math.sin(t * 2.2) * 2.2 * (1 - sp * 0.6);
     c.save(); c.translate(ox, oy + bob); c.rotate(wv); c.scale(1 + Math.sin(t * (5 + sp * 6) + 1.5) * 0.03 * sp, 1 - Math.sin(t * (5 + sp * 6) + 1.5) * 0.03 * sp);
     c.drawImage(img, (fa % 4) * cw, Math.floor(fa / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh);
     if (fb != null && mix > 0) { c.globalAlpha = mix; c.drawImage(img, (fb % 4) * cw, Math.floor(fb / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh); c.globalAlpha = 1; }
@@ -466,7 +471,7 @@
     }
     if (hImg) {
       const hf = P.inv > 1.2 ? 8 : P.power > 0 ? 9 : lvl >= 5 ? 5 : lvl === 4 ? 4 : P.boostT > 0 ? 3 : P.dive ? 1 : 0;
-      gearCell(c, hImg, hf, hx - hs * 4.5, hy - hs * 12, hs * 34, -0.15);
+      gearCell(c, hImg, hf, hx - hs * (runMode ? 3 : 4.5), hy - hs * (runMode ? 4.5 : 12), hs * 34, -0.15);
     } else {
       c.save(); c.translate(hx, hy); c.scale(hs * 0.8, hs * 0.8);
       helmetSet(c, lvl, {

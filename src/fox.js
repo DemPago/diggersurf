@@ -293,20 +293,20 @@
     c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - (bob || 0), cw * K, ch * K);
   }
   function drawSoldierSprite(c, s, sx, t) {
-    const img = DS.Assets.get('soldier'), bbs = DS.SPR && DS.SPR.soldier;
+    let img = DS.Assets.get('soldier'), bbs = DS.SPR && DS.SPR.soldier;
     if (!img || !bbs) return false;
-    let fr, bob = 0;
+    let fr, bob = 0, run = false;
     if (s.dead) fr = 10;
     else if (s.type === 'nade') fr = s.state === 'aim' ? 6 : !s.alert && s.det > 0.45 ? 7 : 0;
     else if (s.state === 'aim') fr = s.onPlat ? 5 : 2;
     else if (s.alert) fr = 0;
     else if (s.det > 0.45) fr = 7;
-    else if (Math.abs(s.vx) > 1) { fr = 1; bob = Math.abs(Math.sin(s.anim * 11)) * 2.5; }
+    else if (Math.abs(s.vx) > 1) { const ri = DS.Assets.get('gelo_soldier_run'); if (ri && DS.SPR.soldier_run) { img = ri; bbs = DS.SPR.soldier_run; fr = Math.floor(s.anim * 11 / 1.2) % 6; run = true; } else { fr = 1; bob = Math.abs(Math.sin(s.anim * 11)) * 2.5; } }
     else fr = 0;
     c.save(); c.translate(sx, s.gy);
     if (s.dead) { c.globalAlpha = clamp(1 - s.deadT / 1.2, 0, 1); if (c.globalAlpha <= 0) { c.restore(); return true; } }
     else { c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 26, 4.5, 0, 0, TAU); c.fill(); }
-    const pb = DS.poseBlend(s, 's', fr, t, 0.1);
+    const pb = run ? { a: fr, b: fr, m: 1 } : DS.poseBlend(s, 's', fr, t, 0.1);
     c.scale(s.face, 1); if (bob) c.rotate(Math.sin(s.anim * 11) * 0.03);
     sheetDraw(c, img, bbs, pb.a, s.type === 'helm' ? 0.43 : 0.41, bob);
     if (pb.a !== pb.b) { c.globalAlpha *= pb.m; sheetDraw(c, img, bbs, pb.b, s.type === 'helm' ? 0.43 : 0.41, bob); }
@@ -414,10 +414,11 @@
   // volpe con gli sprite disegnati (foglio 4x3): 0 base, 1 corsa, 2 strisciare, 3 stordita, 4 salto/scatto, 5 attacco, 6 colpita, 7 ko, 8 energia, 9 furiosa
   const FOXRUN = [4, 1, 4, 0];
   function drawFoxSprite(c, F, sx) {
-    const img = DS.Assets.get('gelo_fox'), bbs = DS.SPR && DS.SPR.fox;
+    let img = DS.Assets.get('gelo_fox'), bbs = DS.SPR && DS.SPR.fox;
     if (!img || !bbs) return false;
+    const rimg = DS.Assets.get('gelo_fox_run'), rbbs = DS.SPR && DS.SPR.fox_run;
     const cw = img.width / 4, ch = img.height / 3, t = F.t, spd = Math.abs(F.vx), air = F.on === false;
-    let fa, fb = null, mix = 0;
+    let fa, fb = null, mix = 0, run = false;
     if (F.crouch) fa = 2;
     else if (F.state === 'lost') fa = 7;
     else if (F.state === 'won') fa = 8;
@@ -425,15 +426,15 @@
     else if (F.atk) fa = 5;
     else if (F.power > 0) fa = 8;
     else if (air) fa = 4;
+    else if (spd > 20 && rimg && rbbs) { img = rimg; bbs = rbbs; fa = Math.floor(t * (9 + spd / 40)) % 6; run = true; }
     else if (spd > 20) fa = 4;
     else fa = 0;
-    const K = 0.5, run = spd > 20 && !air, ph = t * (9 + spd / 45), bob = run ? Math.abs(Math.sin(ph)) * 5 : Math.sin(t * 3) * 0.8;
-    const pb = DS.poseBlend(F, 'f', fa, t, 0.09); fa = pb.a; fb = pb.b === pb.a ? null : pb.b; mix = pb.m;
+    const K = 0.5, ph = t * (9 + spd / 45), bob = run ? 0 : Math.sin(t * 3) * 0.8;
+    if (!run) { const pb = DS.poseBlend(F, 'f', fa, t, 0.09); fa = pb.a; }
     c.save(); c.translate(sx, F.y);
     if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 34, 5, 0, 0, TAU); c.fill();
-    c.scale(F.face, 1); c.rotate(air ? clamp(F.vy / 2200, -0.3, 0.35) : run ? Math.sin(ph) * 0.045 - 0.02 : 0);
-    if (run) c.scale(1 + Math.sin(ph * 2) * 0.025, 1 - Math.sin(ph * 2) * 0.025);
+    c.scale(F.face, 1); c.rotate(air ? clamp(F.vy / 2200, -0.3, 0.35) : run ? -0.02 : 0);
     const put = (fr, al) => {
       const b = bbs[fr], cx = (b[0] + b[2]) / 2 - cw / 2, fy = b[3] - ch / 2;
       c.globalAlpha *= al; c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - bob, cw * K, ch * K); c.globalAlpha /= al;
