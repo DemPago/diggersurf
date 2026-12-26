@@ -467,7 +467,7 @@
     }
     if (hImg) {
       const hf = P.inv > 1.2 ? 8 : P.power > 0 ? 9 : lvl >= 5 ? 5 : lvl === 4 ? 4 : P.boostT > 0 ? 3 : P.dive ? 1 : 0;
-      gearCell(c, hImg, hf, hx - hs * 1.2, hy - hs * 4.2, hs * 46, 0);
+      gearCell(c, hImg, hf, hx - hs * 4.5, hy - hs * 12, hs * 34, -0.15);
     } else {
       c.save(); c.translate(hx, hy); c.scale(hs * 0.8, hs * 0.8);
       helmetSet(c, lvl, {
