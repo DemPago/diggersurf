@@ -413,13 +413,12 @@
     };
   }
   const sm = (x) => x * x * (3 - 2 * x);
-  // Cambio di posa: la posa precedente resta sotto e la nuova compare in ~0.1s. Mai dissolvenze continue tra pose diverse (fanno l'effetto "fantasma").
+  // Cambio di posa: taglio netto (mai due pose sovrapposte, che fanno l'effetto "due volpi") con un'attesa minima per non sfarfallare.
   DS.poseBlend = function (o, k, fr, t, dur) {
-    const key = '_pb' + k, st = o[key] || (o[key] = { cur: fr, prev: fr, at: -9 });
-    if (st.cur !== fr) { st.prev = st.cur; st.cur = fr; st.at = t; }
-    const d = t - st.at;
-    if (d < 0 || d > 5) { st.prev = st.cur; st.at = -9; }
-    return { a: st.prev, b: st.cur, m: st.prev === st.cur ? 1 : sm(clamp(d / (dur || 0.1), 0, 1)) };
+    const key = '_pb' + k, st = o[key] || (o[key] = { cur: fr, at: -9 });
+    if (t < st.at) st.at = -9;
+    if (st.cur !== fr && t - st.at >= 0.08) { st.cur = fr; st.at = t; }
+    return { a: st.cur, b: st.cur, m: 1 };
   };
   function gearCell(c, img, fr, cx, cy, w, rot) {
     const cw = img.width / 4, chh = img.height / 3, h = w * chh / cw;
