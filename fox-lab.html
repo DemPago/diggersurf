@@ -6,7 +6,7 @@
 const c = document.getElementById('c').getContext('2d');
 DS.Assets.ready.then(() => {
   const mk = (o, t) => Object.assign({ t, vx: 0, vy: 0, on: true, face: 1, inv: 0, power: 0, y: 250, crouch: false, atk: false, state: 'play' }, o);
-  const set = [{ crouch: true, vx: 0 }, { crouch: true, vx: 120 }, { crouch: true, vx: 120 }, { vx: 300 }, { vx: 0 }, { power: 1 }];
+  const set = [{ power: 1 }, { power: 1, vx: 120 }, { power: 1, vx: 120 }, { power: 1, vx: 400 }, { power: 1, on: false, vy: -300 }, { power: 1, on: false, vy: 300 }];
   set.forEach((o, i) => DS.Fox.drawFox(c, mk(o, 0.1 + i * 0.07), 110 + i * 190));
 });
 </script></body></html>

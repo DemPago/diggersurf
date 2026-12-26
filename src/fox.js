@@ -421,9 +421,13 @@
     let fa, fb = null, mix = 0, run = false;
     if (F.crouch) { const ci = DS.Assets.get('gelo_fox_crawl'); if (ci && DS.SPR.fox_crawl) { img = ci; bbs = DS.SPR.fox_crawl; run = true; fa = Math.abs(F.vx) > 15 ? Math.floor(t * (6 + Math.abs(F.vx) / 25)) % 12 : 0; } else fa = 2; }
     else if (F.state === 'lost') fa = 7;
-    else if (F.state === 'won') fa = 8;
+    else if (F.state === 'won') { const si = DS.Assets.get('gelo_fox_super'); if (si && DS.SPR.fox_super) { img = si; bbs = DS.SPR.fox_super; run = true; fa = 4; } else fa = 8; }
     else if (F.inv > 1.2) fa = 6;
     else if (F.atk) fa = 5;
+    else if (F.power > 0 && DS.Assets.get('gelo_fox_super') && DS.SPR.fox_super) {
+      img = DS.Assets.get('gelo_fox_super'); bbs = DS.SPR.fox_super; run = true;
+      fa = F.atk ? (F.atkType === 2 ? 11 : 7) : air ? (F.vy < 0 ? 6 : 5) : spd > 260 ? 3 : spd > 20 ? 1 + Math.floor(t * 10) % 2 : 0;
+    }
     else if (F.power > 0) fa = 8;
     else if (air) fa = 4;
     else if (spd > 20 && rimg && rbbs) { img = rimg; bbs = rbbs; fa = Math.floor(t * (9 + spd / 40)) % 6; run = true; }
