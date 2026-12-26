@@ -948,7 +948,7 @@
     },
   };
 
-  const SPRITE = { urchin: 'abisso_ricci', scarab: 'dune_scarabeo', golem: 'vulcano_golem', skiff: 'barca_piccola', barge: 'barca_corazzata', raider: 'barca_veloce', ship: 'boss_nave' };
+  // sprite dei nemici: assets/enemies/e_<tipo>.png (una posa, rivolto a destra, sfondo trasparente); se manca si usa il disegno procedurale
 
   /* sprite temporaneo: serve per i lampi bianchi del colpo e per le crepe, che restano dentro il corpo */
   const SC = document.createElement('canvas'); SC.width = SC.height = 760;
@@ -970,7 +970,7 @@
     const c = SX, cs = SC.width;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cs, cs);
     c.translate(cs / 2, cs / 2);
-    const img = DS.Assets.get(SPRITE[e.kind]);
+    const img = DS.Assets.get('e_' + e.kind);
     if (img) { const k = (e.size * (e.boss ? 3.2 : 2.8)) / Math.max(img.width, img.height); c.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); }
     else CREATURES[e.kind](c, e, t);
     c.globalCompositeOperation = 'source-atop';
@@ -1293,6 +1293,8 @@
       const [sx, sy] = sxy(G, V, m.x, m.y);
       if (sx < -80 || sx > V.VW + 80 || sy < -80 || sy > V.VH + 80) continue;
       ctx.save(); ctx.translate(sx, sy);
+      const mim = DS.Assets.get('e_' + m.kind);
+      if (mim) { const f = m.vx >= 0 ? 1 : -1; ctx.scale(f, 1); ctx.rotate(clamp(Math.atan2(m.vy, Math.abs(m.vx) + 60) * 0.7, -0.9, 0.9)); const k = (m.kind === 'missile' ? 110 : 130) / Math.max(mim.width, mim.height); ctx.drawImage(mim, -mim.width * k / 2, -mim.height * k / 2, mim.width * k, mim.height * k); ctx.restore(); continue; }
       if (m.kind === 'shark') {
         const f = m.vx >= 0 ? 1 : -1; ctx.scale(f, 1); ctx.rotate(clamp(Math.atan2(m.vy, Math.abs(m.vx) + 60) * 0.7, -0.8, 0.8));
         const w = Math.sin(m.t * 12) * 6;

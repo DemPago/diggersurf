@@ -5,9 +5,7 @@
 
   const FILES = [
     'player/gelo_bird_f', 'player/gelo_bird_m', 'player/gelo_fish_f', 'player/gelo_fish_m', 'player/gelo_mole_f', 'player/gelo_mole_m', 'player/gelo_dragon_f', 'player/gelo_dragon_m',  'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
-    'enemies/barca_piccola', 'enemies/barca_corazzata', 'enemies/barca_veloce',
-    'enemies/abisso_ricci', 'enemies/dune_scarabeo', 'enemies/vulcano_golem',
-    'bosses/boss_nave',
+    'enemies/e_skiff', 'enemies/e_barge', 'enemies/e_raider', 'enemies/e_urchin', 'enemies/e_scarab', 'enemies/e_golem', 'enemies/e_icebreaker', 'enemies/e_sandskiff', 'enemies/e_galleon', 'enemies/e_logger', 'enemies/e_driller', 'enemies/e_airship', 'enemies/e_mothership', 'enemies/e_shark', 'enemies/e_mole', 'enemies/e_missile', 'enemies/e_saw',
     'items/gemma',
   ];
 
