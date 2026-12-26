@@ -130,7 +130,21 @@
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function lg(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
 
+  // sfondo dipinto del molo (immagine), con un leggero ondeggiare e qualche gabbiano
+  function drawBGImage(c, F, VW, VH) {
+    const img = DS.Assets.get('dock');
+    if (!img) return false;
+    const t = F.t, ih = Math.max(780, VW * img.height / img.width), iw = ih * img.width / img.height, oy = GROUND - 0.793 * ih, ox = -(iw - VW) / 2 + Math.sin(t * 0.2) * 10;
+    c.drawImage(img, ox, oy, iw, ih);
+    if (oy + ih < VH) { c.drawImage(img, 0, img.height - 4, img.width, 4, ox, oy + ih - 1, iw, VH - oy - ih + 2); }
+    for (let i = 0; i < 4; i++) {                                         // gabbiani
+      const x = ((i * 397 + t * (22 + i * 7)) % (VW + 200)) - 100, y = 70 + i * 38 + Math.sin(t * 1.6 + i * 2) * 10, w = 7 + (i % 2) * 3, fl = Math.sin(t * 7 + i * 1.7) * 5;
+      c.strokeStyle = 'rgba(250,250,252,0.92)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - w * 2, y + fl); c.quadraticCurveTo(x - w, y - w * 0.6, x, y); c.quadraticCurveTo(x + w, y - w * 0.6, x + w * 2, y + fl); c.stroke();
+    }
+    return true;
+  }
   function drawBG(c, F, VW, VH) {
+    if (drawBGImage(c, F, VW, VH)) return;
     const HZ = 330, t = F.t;
     let g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, '#3a86dc'); g.addColorStop(0.7, '#9ccdf6'); g.addColorStop(1, '#e4f3ff'); c.fillStyle = g; c.fillRect(0, 0, VW, HZ);
     glow(c, VW * 0.3, 90, 260, 'rgba(255,255,230,1)', 0.35);
