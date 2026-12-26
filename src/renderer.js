@@ -437,11 +437,20 @@
       if (d[i + 3] < 8) continue;
       const [h, sa, l] = hexRGBtoHSL(d[i], d[i + 1], d[i + 2]);
       if (sa < 0.18 || l > 0.93 || l < 0.08) continue;
-      let t = null;
-      if (L.bi && Math.abs(((h - bh + 540) % 360) - 180) < 42) t = [bt[0], bt[1] < 0.3 ? sa * 0.12 : sa, bt[1] < 0.3 ? l * 0.55 : l];
-      else if (L.ai && base !== 'bird_f' && h > 12 && h < 52 && sa > 0.5) t = [at[0], at[1] < 0.3 ? sa * 0.1 : sa, at[1] < 0.3 ? Math.min(0.95, l + 0.25) : l];
-      else if (L.ei && h > 85 && h < 165 && sa > 0.4) t = [et[0], sa, l];
-      if (!t) continue;
+      // rotazione di tinta morbida (peso continuo): niente macchie ai bordi tra zone ricolorate e non
+      const dh = (x, y) => Math.abs(((x - y + 540) % 360) - 180);
+      let nh = h, ns = sa, nl = l, hit = false;
+      if (L.bi) {
+        const w = clamp(1 - (dh(h, bh) - 22) / 40, 0, 1);
+        if (w > 0) { hit = true; nh = (h + (bt[0] - bh) * w + 720) % 360; if (bt[1] < 0.3) { ns = sa * (1 - w * 0.88); nl = l * (1 - w * 0.45); } else ns = clamp(sa * (1 + (bt[1] / 0.55 - 1) * w), 0, 1); }
+      }
+      if (!hit && L.ai && base !== 'bird_f' && sa > 0.45) {
+        const w = clamp(1 - (dh(h, 32) - 14) / 16, 0, 1);
+        if (w > 0) { hit = true; nh = (h + (at[0] - 32) * w + 720) % 360; if (at[1] < 0.3) { ns = sa * (1 - w * 0.9); nl = Math.min(0.95, l + 0.25 * w); } }
+      }
+      if (!hit && L.ei && h > 85 && h < 165 && sa > 0.4) { nh = et[0]; hit = true; }
+      if (!hit) continue;
+      const t = [nh, ns, nl];
       const [r, g, b] = hslRGB(t[0], Math.min(1, t[1]), t[2]); d[i] = r; d[i + 1] = g; d[i + 2] = b;
     }
     x.putImageData(id, 0, 0); return (TINTS[key] = cv);

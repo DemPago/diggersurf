@@ -859,7 +859,7 @@
   function drawPreview(ts) {
     const cv2 = $('prev'), c2 = cv2.getContext('2d'), W = cv2.width, H = cv2.height;
     const g = c2.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fb8dc'); g.addColorStop(1, '#25608e'); c2.fillStyle = g; c2.fillRect(0, 0, W, H);
-    c2.save(); c2.translate(W / 2 + 10, H / 2 + 22 + Math.sin(ts / 650) * 3); c2.scale(3.6, 3.6);        // posa ferma con un lieve galleggiamento: niente cicli veloci nell'anteprima
+    c2.save(); c2.translate(W / 2 + 6, H / 2 + 6 + Math.sin(ts / 650) * 3); c2.scale(2.9, 2.9);        // posa ferma con un lieve galleggiamento: niente cicli veloci nell'anteprima
     DS.Render.forms[prevForm](c2, { vx: 0, vy: 0, lvl: prevLvl, shield: prevLvl >= 3 ? 3 : 0, boostT: 0, dive: false, scale: 1, face: 1, frame: 0 }, ts / 1000);
     c2.restore();
   }
