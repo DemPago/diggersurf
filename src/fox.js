@@ -319,14 +319,78 @@
     c.restore();
   }
 
+  function foxHead(c, t, tilt, flat) {
+    const lg = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; };
+    c.rotate(tilt);
+    c.save(); if (flat) { c.translate(2, -4); c.rotate(-1.05); c.translate(-2, 4); }
+    c.beginPath(); c.moveTo(-8, -6); c.lineTo(-5, -28); c.lineTo(7, -9); c.closePath(); fsx(c, '#c9651a', 2.8);
+    c.beginPath(); c.moveTo(1, -8); c.lineTo(10, -31); c.lineTo(16, -7); c.closePath(); fsx(c, lg(0, -31, 0, -7, ['#d8641a', '#f48a24']), 3);
+    c.beginPath(); c.moveTo(6, -10); c.lineTo(11, -23); c.lineTo(13, -9); c.closePath(); c.fillStyle = '#4a2434'; c.fill();
+    c.beginPath(); c.moveTo(9, -29); c.lineTo(10, -31); c.lineTo(12, -27); c.closePath(); c.fillStyle = '#2a1c26'; c.fill();
+    c.restore();
+    c.beginPath(); c.moveTo(-14, 4); c.quadraticCurveTo(-16, -9, -2, -13); c.bezierCurveTo(10, -16, 22, -10, 24, 0); c.bezierCurveTo(22, 11, 6, 15, -5, 12); c.bezierCurveTo(-10, 10, -13, 8, -14, 4); c.closePath(); fsx(c, lg(0, -15, 0, 14, ['#ffb44e', '#f58a22', '#e07420']), 3.2);
+    c.beginPath(); c.moveTo(-13, 3); c.lineTo(-20, 9); c.lineTo(-11, 9); c.lineTo(-13, 15); c.lineTo(-3, 12); c.closePath(); fsx(c, '#fff6e6', 2.4);
+    c.beginPath(); c.moveTo(8, 1); c.bezierCurveTo(14, -4, 24, -2, 33, 4); c.bezierCurveTo(30, 12, 18, 14, 4, 12); c.closePath(); fsx(c, '#fff6e6', 2.8);
+    c.beginPath(); c.moveTo(9, -4); c.quadraticCurveTo(20, -8, 30, 0); c.lineWidth = 2; c.strokeStyle = 'rgba(255,235,180,0.8)'; c.stroke();
+    c.beginPath(); c.ellipse(33.4, 3.4, 4.2, 3.1, 0.15, 0, TAU); fsx(c, '#2a1c26', 2.2); c.beginPath(); c.ellipse(32.4, 2.4, 1.4, 0.9, 0, 0, TAU); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fill();
+    c.beginPath(); c.moveTo(30, 8); c.quadraticCurveTo(22, 14, 12, 10); c.lineWidth = 2.4; c.strokeStyle = OL; c.stroke();
+    c.beginPath(); c.moveTo(19, 11.5); c.lineTo(20.6, 15.4); c.lineTo(22.6, 11.2); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.2; c.stroke();
+    // occhio furbo: palpebra pesante e sopracciglio inarcato
+    c.beginPath(); c.ellipse(11, -3.5, 6, 5.6, -0.1, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = OL; c.stroke();
+    c.beginPath(); c.arc(13, -3, 3.4, 0, TAU); c.fillStyle = lg(0, -6, 0, 0, ['#1f6a3a', '#3ad08a']); c.fill(); c.beginPath(); c.arc(13.6, -3, 1.7, 0, TAU); c.fillStyle = OL; c.fill(); c.beginPath(); c.arc(12.2, -4.4, 1, 0, TAU); c.fillStyle = '#fff'; c.fill();
+    c.beginPath(); c.moveTo(4.6, -4.6); c.quadraticCurveTo(11, -11.5, 17.6, -4.2); c.lineTo(17.6, -6.5); c.quadraticCurveTo(11, -13, 4.6, -7); c.closePath(); c.fillStyle = '#e07420'; c.fill();
+    c.beginPath(); c.moveTo(4.2, -4.4); c.quadraticCurveTo(11, -8, 18, -3.6); c.lineWidth = 3; c.strokeStyle = OL; c.stroke();
+    if (flat) { c.beginPath(); c.moveTo(4.2, -1.6); c.quadraticCurveTo(11, -5.4, 18, -1.6); c.lineTo(18, 5); c.lineTo(4.2, 5); c.closePath(); c.fillStyle = '#f58a22'; c.fill(); c.beginPath(); c.moveTo(4.2, -1.6); c.quadraticCurveTo(11, -5.4, 18, -1.6); c.lineWidth = 2.4; c.strokeStyle = OL; c.stroke(); }
+    c.beginPath(); c.moveTo(2, -13); c.quadraticCurveTo(11, -20, 20, -11); c.lineWidth = 3.4; c.strokeStyle = OL; c.stroke();
+    c.beginPath(); c.moveTo(22, 4); c.lineTo(36, 0); c.moveTo(22, 6.5); c.lineTo(35, 7.5); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke();
+
+  }
+
+  function drawCrawl(c, F, sx) {
+    const t = F.t, moving = Math.abs(F.vx) > 6, ph = t * 9, und = moving ? Math.sin(ph) * 1.4 : Math.sin(t * 2.4) * 0.5;
+    const lg = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; };
+    c.save(); c.translate(sx, F.y);
+    if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(0, 1, 46, 4.5, 0, 0, TAU); c.fill();
+    c.scale(F.face * 1.3, 1.3); c.lineJoin = 'round'; c.lineCap = 'round';
+    // coda distesa a pelo di terra
+    c.save(); c.translate(-24, -13 + und);
+    const tail = () => { c.beginPath(); c.moveTo(2, 4); c.bezierCurveTo(-18, 9, -50, 6, -72, -6); c.bezierCurveTo(-66, -20, -40, -20, -20, -14); c.bezierCurveTo(-10, -11, -2, -6, 2, -4); c.closePath(); };
+    c.translate(0, 0); c.rotate(Math.sin(t * 3) * 0.03);
+    tail(); c.fillStyle = lg(0, 6, -70, -10, ['#d8641a', '#f48a24', '#ffb04a']); c.fill();
+    c.save(); tail(); c.clip(); c.fillStyle = '#fff6e6'; c.beginPath(); c.moveTo(-50, -26); c.quadraticCurveTo(-52, -2, -84, 4); c.lineTo(-84, -26); c.closePath(); c.fill(); c.restore();
+    tail(); c.lineWidth = 3.4; c.strokeStyle = OL; c.stroke(); c.restore();
+    // zampe lontane, piegate e aperte
+    const leg = (x, s0, col) => {
+      const sw = moving ? Math.sin(ph + s0) * 8 : 0, hx = x, hy = -11 + und, fx = x + (x > 0 ? 12 : -12) + sw, fy = -2;
+      c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(hx + (x > 0 ? 8 : -8), -2, fx, fy); c.lineWidth = 10.5; c.strokeStyle = OL; c.stroke(); c.lineWidth = 5.6; c.strokeStyle = col; c.stroke();
+      c.beginPath(); c.ellipse(fx + 2, fy, 5.2, 3, 0, 0, TAU); fsx(c, '#2a1c26', 2.2);
+    };
+    leg(-14, Math.PI, '#b85a18'); leg(16, 0, '#b85a18');
+    // corpo basso e lungo
+    c.beginPath(); c.moveTo(-28, -14 + und); c.bezierCurveTo(-30, -27 + und, -8, -29 + und, 14, -26 + und); c.bezierCurveTo(30, -24, 34, -14, 26, -7 + und); c.bezierCurveTo(10, -2, -20, -2, -28, -14 + und); c.closePath();
+    fsx(c, lg(0, -29, 0, -2, ['#ffb44e', '#f58a22', '#d8641a']), 3.4);
+    c.save(); c.clip(); c.beginPath(); c.ellipse(6, -3, 30, 7, 0, 0, TAU); c.fillStyle = '#fff1d6'; c.fill(); c.restore();
+    c.beginPath(); c.moveTo(-18, -26 + und); c.quadraticCurveTo(2, -30 + und, 20, -25 + und); c.lineWidth = 2.2; c.strokeStyle = 'rgba(255,235,180,0.8)'; c.stroke();
+    leg(-4, 0, '#e07420'); leg(26, Math.PI, '#e07420');
+    // sciarpa che striscia dietro
+    const fl = Math.sin(t * 7) * 2.5;
+    c.beginPath(); c.moveTo(20, -26 + und); c.bezierCurveTo(6, -29 + fl, -8, -24 + fl, -22, -26 + fl * 1.4); c.lineTo(-20, -17 + fl); c.bezierCurveTo(-6, -17, 8, -17, 22, -16 + und); c.closePath(); fsx(c, lg(0, -30, 0, -16, ['#ff6a5a', '#d82a3a', '#9a1626']), 2.6);
+    c.beginPath(); c.moveTo(20, -27 + und); c.quadraticCurveTo(31, -24 + und, 30, -14 + und); c.lineTo(20, -14 + und); c.closePath(); fsx(c, '#e03242', 2.6);
+    // testa bassa in avanti, orecchie schiacciate, occhi stretti
+    c.save(); c.translate(40, -17 + und * 0.6); c.scale(0.92, 0.92); foxHead(c, t, 0.32, true); c.restore();
+    c.restore();
+  }
+
   function drawFox(c, F, sx) {
+    if (F.crouch) return drawCrawl(c, F, sx);
     const t = F.t, running = Math.abs(F.vx) > 20 && F.on, air = !F.on, ph = t * 17, bob = running ? Math.abs(Math.sin(ph)) * 2.6 : Math.sin(t * 3) * 0.6;
     const lg = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; };
     c.save(); c.translate(sx, F.y);
     if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
     if (F.power > 0) glow(c, 0, -30, 100 + Math.sin(t * 14) * 8, 'rgba(255,210,90,1)', 0.7);
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 30, 5, 0, 0, TAU); c.fill();
-    c.scale(F.face * 1.3, 1.3 * (F.crouch ? 0.72 : 1));
+    c.scale(F.face * 1.3, 1.3);
     c.rotate(air ? clamp(F.vy / 1500, -0.4, 0.5) : running ? 0.05 : 0);
     c.lineJoin = 'round'; c.lineCap = 'round';
     // ---- coda: grande piuma a sfumatura con la punta bianca
@@ -359,26 +423,7 @@
     const fl = Math.sin(t * 9) * 4, fl2 = Math.sin(t * 9 + 1.2) * 6;
     c.beginPath(); c.moveTo(8, -38 - bob); c.bezierCurveTo(-8, -42 - bob + fl, -22, -38 - bob + fl2, -36, -42 - bob + fl2 * 1.3); c.lineTo(-34, -30 - bob + fl2); c.bezierCurveTo(-20, -30 - bob + fl, -6, -30 - bob, 10, -30 - bob); c.closePath(); fsx(c, lg(0, -44, 0, -28, ['#ff6a5a', '#d82a3a', '#9a1626']), 2.8);
     c.beginPath(); c.moveTo(8, -38 - bob); c.quadraticCurveTo(21, -35 - bob, 21, -26 - bob); c.lineTo(9, -26 - bob); c.closePath(); fsx(c, '#e03242', 2.6);
-    // ---- testa
-    c.save(); c.translate(27, -44 - bob); c.rotate(air ? -0.08 : 0);
-    c.beginPath(); c.moveTo(-8, -6); c.lineTo(-5, -28); c.lineTo(7, -9); c.closePath(); fsx(c, '#c9651a', 2.8);
-    c.beginPath(); c.moveTo(1, -8); c.lineTo(10, -31); c.lineTo(16, -7); c.closePath(); fsx(c, lg(0, -31, 0, -7, ['#d8641a', '#f48a24']), 3);
-    c.beginPath(); c.moveTo(6, -10); c.lineTo(11, -23); c.lineTo(13, -9); c.closePath(); c.fillStyle = '#4a2434'; c.fill();
-    c.beginPath(); c.moveTo(9, -29); c.lineTo(10, -31); c.lineTo(12, -27); c.closePath(); c.fillStyle = '#2a1c26'; c.fill();
-    c.beginPath(); c.moveTo(-14, 4); c.quadraticCurveTo(-16, -9, -2, -13); c.bezierCurveTo(10, -16, 22, -10, 24, 0); c.bezierCurveTo(22, 11, 6, 15, -5, 12); c.bezierCurveTo(-10, 10, -13, 8, -14, 4); c.closePath(); fsx(c, lg(0, -15, 0, 14, ['#ffb44e', '#f58a22', '#e07420']), 3.2);
-    c.beginPath(); c.moveTo(-13, 3); c.lineTo(-20, 9); c.lineTo(-11, 9); c.lineTo(-13, 15); c.lineTo(-3, 12); c.closePath(); fsx(c, '#fff6e6', 2.4);
-    c.beginPath(); c.moveTo(8, 1); c.bezierCurveTo(14, -4, 24, -2, 33, 4); c.bezierCurveTo(30, 12, 18, 14, 4, 12); c.closePath(); fsx(c, '#fff6e6', 2.8);
-    c.beginPath(); c.moveTo(9, -4); c.quadraticCurveTo(20, -8, 30, 0); c.lineWidth = 2; c.strokeStyle = 'rgba(255,235,180,0.8)'; c.stroke();
-    c.beginPath(); c.ellipse(33.4, 3.4, 4.2, 3.1, 0.15, 0, TAU); fsx(c, '#2a1c26', 2.2); c.beginPath(); c.ellipse(32.4, 2.4, 1.4, 0.9, 0, 0, TAU); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fill();
-    c.beginPath(); c.moveTo(30, 8); c.quadraticCurveTo(22, 14, 12, 10); c.lineWidth = 2.4; c.strokeStyle = OL; c.stroke();
-    c.beginPath(); c.moveTo(19, 11.5); c.lineTo(20.6, 15.4); c.lineTo(22.6, 11.2); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.2; c.stroke();
-    // occhio furbo: palpebra pesante e sopracciglio inarcato
-    c.beginPath(); c.ellipse(11, -3.5, 6, 5.6, -0.1, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = OL; c.stroke();
-    c.beginPath(); c.arc(13, -3, 3.4, 0, TAU); c.fillStyle = lg(0, -6, 0, 0, ['#1f6a3a', '#3ad08a']); c.fill(); c.beginPath(); c.arc(13.6, -3, 1.7, 0, TAU); c.fillStyle = OL; c.fill(); c.beginPath(); c.arc(12.2, -4.4, 1, 0, TAU); c.fillStyle = '#fff'; c.fill();
-    c.beginPath(); c.moveTo(4.6, -4.6); c.quadraticCurveTo(11, -11.5, 17.6, -4.2); c.lineTo(17.6, -6.5); c.quadraticCurveTo(11, -13, 4.6, -7); c.closePath(); c.fillStyle = '#e07420'; c.fill();
-    c.beginPath(); c.moveTo(4.2, -4.4); c.quadraticCurveTo(11, -8, 18, -3.6); c.lineWidth = 3; c.strokeStyle = OL; c.stroke();
-    c.beginPath(); c.moveTo(2, -13); c.quadraticCurveTo(11, -20, 20, -11); c.lineWidth = 3.4; c.strokeStyle = OL; c.stroke();
-    c.beginPath(); c.moveTo(22, 4); c.lineTo(36, 0); c.moveTo(22, 6.5); c.lineTo(35, 7.5); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.stroke();
+    c.save(); c.translate(27, -44 - bob); foxHead(c, t, air ? -0.08 : 0, false); c.restore();
     c.restore();
     c.restore();
   }
