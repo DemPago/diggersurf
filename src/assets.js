@@ -4,7 +4,7 @@
   const DS = (window.DS = window.DS || {});
 
   const FILES = [
-    'player/gelo_bird_f', 'player/gelo_bird_m', 'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
+    'player/gelo_bird_f', 'player/gelo_bird_m', 'player/gelo_fish_f', 'player/gelo_fish_m', 'player/gelo_mole_f', 'player/gelo_mole_m', 'player/gelo_dragon_f', 'player/gelo_dragon_m',  'player/gelo_abisso', 'player/gelo_dune', 'player/gelo_vulcano',
     'enemies/barca_piccola', 'enemies/barca_corazzata', 'enemies/barca_veloce',
     'enemies/abisso_ricci', 'enemies/dune_scarabeo', 'enemies/vulcano_golem',
     'bosses/boss_nave',

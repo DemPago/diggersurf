@@ -391,39 +391,45 @@
   /* --- sprite professionali (fogli 4x3 generati a parte): se ci sono, sostituiscono il disegno procedurale --- */
   // fogli: assets/player/gelo_<forma>_<f|m>.png · pose: 0 planata, 1 ala su, 2 ala giù, 3 crociera, 4 scatto, 5 scatto+grido,
   //        6 colpito, 7 ko, 8 energia, 9 furioso, 10 canta, 11 tuffo
-  const ANCH = {     // [testa x, y, raggio, corpo x, y, inclinazione] in px di una cella 350x262
-    0: [245, 122, 32, 150, 150, 0.05], 1: [232, 125, 34, 150, 168, -0.2], 2: [215, 128, 32, 140, 165, 0.3], 3: [240, 142, 32, 150, 150, -0.1],
-    4: [245, 100, 32, 160, 123, 0], 5: [225, 110, 34, 125, 125, -0.15], 6: [205, 93, 30, 120, 150, -0.4], 9: [195, 60, 32, 160, 135, 0], 10: [185, 75, 32, 180, 140, 0], 11: [200, 100, 32, 140, 165, -0.2],
+  // pose per forma: cicli di nuoto/volo/scavo, scatto, attacco, tuffo
+  const POSES = {
+    fish:   { move: [0, 2], idle: [0], boost: [4, 5], dive: [5], hy: 0.44, hr: 0.16 },
+    mole:   { move: [2, 1], idle: [0], boost: [4, 5], dive: [5], hy: 0.36, hr: 0.17 },
+    bird:   { move: [1, 0, 2, 0], idle: [1, 0, 2, 0], boost: [4, 5], dive: [11], hy: 0.30, hr: 0.16 },
+    dragon: { move: [0, 1, 2, 1], idle: [0, 1], boost: [4, 5], dive: [2], hy: 0.28, hr: 0.14 },
   };
+  const UPRIGHT = { 6: 1, 8: 1, 9: 1, 10: 1 };
   function drawSprite(form, c, P, t) {
-    const img = DS.Assets.get('gelo_' + form + '_' + (L.gender === 'f' ? 'f' : 'm'));
-    if (!img) return false;
+    const key = form + '_' + (L.gender === 'f' ? 'f' : 'm'), img = DS.Assets.get('gelo_' + key), po = POSES[form];
+    if (!img || !po) return false;
     const cw = img.width / 4, ch = img.height / 3, sp = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1), lvl = P.lvl || 1;
     let fr;
     if (P.frame != null) fr = P.frame;
     else if (P.inv > 1.2) fr = 6;
     else if (P.power > 0) fr = 9;
-    else if (P.dive) fr = 11;
-    else if (P.boostT > 0) fr = Math.floor(t * 12) % 2 ? 5 : 4;
-    else fr = [1, 0, 2, 0][Math.floor(t * (6 + sp * 7)) % 4];
-    const dw = 150, u = dw / cw, dh = ch * u, pv = cw / 350;
+    else if (P.dive) fr = po.dive[0];
+    else if (P.boostT > 0) fr = po.boost[Math.floor(t * 12) % 2];
+    else { const cyc = sp < 0.08 ? po.idle : po.move; fr = cyc[Math.floor(t * (cyc.length > 2 ? 6 + sp * 7 : 3 + sp * 6)) % cyc.length]; }
+    const dw = 150, u = dw / cw, dh = ch * u;
     c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh);
-    const A = ANCH[fr] || ANCH[0], hx = (A[0] * pv - cw / 2) * u, hy = (A[1] * pv - ch / 2) * u, hs = A[2] * pv * u / 13, bx = (A[3] * pv - cw / 2) * u, by = (A[4] * pv - ch / 2) * u;
+    const bb = DS.SPR && DS.SPR[key] && DS.SPR[key][fr];
+    if (!bb || lvl < 2) return true;
+    const kk = cw / 400, l = bb[0] * kk, tp = bb[1] * kk, r = bb[2] * kk, bt = bb[3] * kk, w = r - l, h = bt - tp, up = UPRIGHT[fr];
+    const hx = ((up ? l + w * 0.58 : bb[4] * kk) - cw / 2) * u, hy = ((up ? tp + h * 0.27 : bb[5] * kk) - ch / 2) * u, hs = Math.max(w, h) * po.hr * u / 13;
+    const bx = ((l + w * 0.48) - cw / 2) * u, by = ((tp + h * 0.56) - ch / 2) * u;
     if (lvl >= 3 && (P.shield || 0) > 0) {
-      c.save(); c.translate(bx, by + 4 * hs); c.rotate(A[5]); c.scale(hs * 0.62, hs * 0.62);
+      c.save(); c.translate(bx, by); c.scale(hs * 0.7, hs * 0.7);
       armorSet(c, () => { c.beginPath(); c.ellipse(0, 0, 26, 17, 0, 0, TAU); }, lvl, P.shield || 0, { x: -14, sx: 12, sy: -14 });
       c.restore();
     }
-    if (lvl >= 2) {
-      c.save(); c.translate(hx, hy + 1.5 * hs); c.scale(hs * 0.72, hs * 0.72);
-      helmetSet(c, lvl, {
-        dome: () => { c.moveTo(13, -2); c.bezierCurveTo(13, -14, 4, -18, -4, -17); c.bezierCurveTo(-11, -16, -14, -9, -13, -2); c.lineTo(2, -5); c.lineTo(13, -2); },
-        sp: [[-9, -14, -0.6, -1], [-3, -17, -0.2, -1], [3, -18, 0.2, -1], [9, -14, 0.7, -1]],
-        horns: [[-5, -16, -10, -24, -15, -25], [6, -17, 11, -24, 16, -21]],
-        hl: [-8, -13, -1, -17, 6, -15], nose: [12, -3, 15, 3, 11, 3],
-      });
-      c.restore();
-    }
+    c.save(); c.translate(hx, hy); c.scale(hs * 0.8, hs * 0.8);
+    helmetSet(c, lvl, {
+      dome: () => { c.moveTo(13, -2); c.bezierCurveTo(13, -14, 4, -18, -4, -17); c.bezierCurveTo(-11, -16, -14, -9, -13, -2); c.lineTo(2, -5); c.lineTo(13, -2); },
+      sp: [[-9, -14, -0.6, -1], [-3, -17, -0.2, -1], [3, -18, 0.2, -1], [9, -14, 0.7, -1]],
+      horns: [[-5, -16, -10, -24, -15, -25], [6, -17, 11, -24, 16, -21]],
+      hl: [-8, -13, -1, -17, 6, -15], nose: [12, -3, 15, 3, 11, 3],
+    });
+    c.restore();
     return true;
   }
 
