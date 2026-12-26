@@ -100,7 +100,9 @@
     if (!playing) { L = R = J = S = X = 0; }
     const want = (R ? 1 : 0) - (L ? 1 : 0);
     F.vx += (want * 400 - F.vx) * Math.min(1, dt * 12);
+    if (F.on) F.dj = false;
     if (J && !F.jumpHeld && F.on) { F.vy = -940; F.on = false; F.onCar = false; A.sfx('splash'); }
+    else if (J && !F.jumpHeld && !F.on && !F.dj) { F.dj = true; F.vy = -840; A.sfx('splash'); F.parts.push({ x: F.x, y: F.y - 8, vx: 0, vy: -250, life: 0.28, r: 46, col: 'rgba(210,240,255,0.4)' }); }
     F.jumpHeld = !!J;
     if (!J && F.vy < -300) F.vy += 2600 * dt;
     const prevY = F.y; F.vy += 2300 * dt; F.x = clamp(F.x + F.vx * dt, 70, VW - 70);
@@ -386,7 +388,7 @@
   function hud(G, $) {
     const F = G.fox;
     $('hearts').innerHTML = ''; $('score').textContent = ''; $('progress').classList.add('hidden'); $('goalnote').textContent = '';
-    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta (anche sul cofano!) · SPAZIO: pugni e calci · X: mossa speciale a barra piena · C: palla di energia' : '';
+    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta (anche due volte!) · SPAZIO: pugni e calci · X: mossa speciale a barra piena · C: palla di energia' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none'; $('bossbar').classList.add('hidden');
   }
 

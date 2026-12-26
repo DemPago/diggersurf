@@ -150,9 +150,15 @@
     const want = (R ? 1 : 0) - (L ? 1 : 0);
     F.vx += (want * 340 * (F.crouch ? 0.42 : 1) - F.vx) * Math.min(1, dt * (F.on ? 10 : 5));
     if (want) F.face = want;
-    if (J && !F.jumpHeld) F.jumpBuf = 0.12;
+    const jp = J && !F.jumpHeld;
+    if (jp) F.jumpBuf = 0.12;
+    if (F.on) F.dj = false;
     F.jumpHeld = !!J; F.jumpBuf -= dt; F.coyote = F.on ? 0.1 : F.coyote - dt;
     if (F.jumpBuf > 0 && F.coyote > 0) { F.vy = -900; F.on = false; F.coyote = 0; F.jumpBuf = 0; A.sfx('splash'); puff(F, F.x, F.y, 4, '#d8c8a0'); }
+    else if (jp && !F.on && F.coyote <= 0 && !F.dj) {                          // doppio salto: una volta sola in aria
+      F.dj = true; F.vy = -820; F.jumpBuf = 0; A.sfx('splash'); puff(F, F.x, F.y - 10, 6, '#e8f4ff');
+      F.parts.push({ x: F.x, y: F.y - 8, vx: 0, vy: -250, life: 0.28, r: 46, col: 'rgba(210,240,255,0.4)' });
+    }
     if (!J && F.vy < -300) F.vy += 2600 * dt;     // salto corto se lasci il tasto
     F.vy += GRAV * dt;
 
@@ -734,7 +740,7 @@
     $('progress').firstElementChild.style.width = Math.min(100, (F.x / F.finish) * 100) + '%';
     $('plabel').textContent = 'Verso la bandiera · ' + (F.spotted ? 'scoperto ' + F.spotted + ' volte' : 'mai scoperto: bonus FANTASMA');
     $('goalnote').textContent = F.power > 0 ? 'SUPER VOLPE! ' + Math.ceil(F.power) : F.crouch ? 'FURTIVO' : '';
-    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SPAZIO: salta · pesta i soldati alle spalle · C: palla di energia' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
+    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SPAZIO: salta (due volte = doppio salto) · pesta i soldati alle spalle · C: palla di energia' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none';
     $('bossbar').classList.add('hidden');
   }
