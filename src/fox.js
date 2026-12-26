@@ -62,6 +62,14 @@
         for (let i = 0; i < 5; i++) F.pellets.push({ x: pl.x - 100 + i * 50, y: pl.y - 150, pow: false, ph: i });
       }
     }
+    // percorso alto: una catena di piattaforme (senza soldati) per scavalcare i nemici a terra e raggiungere le piattaforme dei soldati
+    let hi = 0;
+    for (let px = 640; px < def.len - 650; px += 250 + Math.round(srnd() * 60)) {
+      const pl = { x: px, w: 200, y: GROUND - (hi++ % 2 ? 250 : 150) };
+      if (F.plats.some((q) => Math.abs(q.x - pl.x) < (q.w + pl.w) / 2 + 30 && Math.abs(q.y - pl.y) < 130)) continue;
+      F.plats.push(pl);
+      for (let i = 0; i < 3; i++) F.pellets.push({ x: pl.x - 50 + i * 50, y: pl.y - 90, pow: false, ph: i });
+    }
     F.pellets.push({ x: Math.round(def.len * 0.5), y: GROUND - 150, pow: true, ph: 0 });
     F.hearts.push({ x: Math.round(def.len * 0.33), y: GROUND - 185 }, { x: Math.round(def.len * 0.66), y: GROUND - 185 });
     return F;

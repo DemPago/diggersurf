@@ -414,13 +414,14 @@
     };
   }
   const sm = (x) => x * x * (3 - 2 * x);
+  const SUPSEQ = { fish: [2, 5, 6, 5], mole: [1, 2, 3, 4, 5, 6], bird: [1, 2, 3, 5, 6, 2], dragon: [1, 2, 3, 5, 6, 2] };   // pose "pulite" dei fogli super (le pose 1,3,7,9 hanno parti scure)
   // Colori scelti in "Personalizza" applicati agli sprite: il corpo, gli accenti (arancio) e gli occhi (verde) vengono ruotati di tinta
   const BODYHUE = { fish_m: 215, fish_f: 215, mole_m: 215, mole_f: 215, bird_m: 215, bird_f: 335, dragon_m: 215, dragon_f: 215 };
   const hexHSL = (hx) => { const r = parseInt(hx.slice(1, 3), 16) / 255, g = parseInt(hx.slice(3, 5), 16) / 255, b = parseInt(hx.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, sa = 0; if (d) { sa = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, sa, l]; };
   function hslRGB(h, sa, l) { const c = (1 - Math.abs(2 * l - 1)) * sa, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2; let r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
   const TINTS = {};
   function tinted(name, img) {
-    const base = name.replace(/^gelo_/, '').replace(/_run$/, '');
+    const base = name.replace(/^gelo_/, '').replace(/_(run|super)$/, '');
     if (!(base in BODYHUE) || (!L.bi && !L.ai && !L.ei)) return img;
     const key = name + '|' + L.bi + L.ai + L.ei; if (TINTS[key]) return TINTS[key];
     let cv, x, id;
@@ -462,15 +463,26 @@
     img = tinted('gelo_' + key, img);
     let runImg = DS.Assets.get('gelo_' + key + '_run'); if (runImg) runImg = tinted('gelo_' + key + '_run', runImg);
     const spN = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
-    const runMode = !!runImg && P.frame == null && !(P.inv > 1.2);   // anche da super: ciclo di nuoto/corsa + alone dorato (finché non ci sono sprite super dedicati)
+    const supImg0 = (P.power > 0 && P.frame == null && !(P.inv > 1.2)) ? DS.Assets.get('gelo_' + key + '_super') : null;   // fogli "super" dedicati
+    const superMode = !!supImg0;
+    const runMode = superMode || (!!runImg && P.frame == null && !(P.inv > 1.2));
     P._rm = runMode;
-    if (runMode) { key += '_run'; img = runImg; }
+    let supK = 1;
+    if (superMode) {
+      const nb = DS.SPR[key] && DS.SPR[key][0], sb = DS.SPR[key + '_super'] && DS.SPR[key + '_super'][5];
+      if (nb && sb) supK = clamp((nb[2] - nb[0]) / (sb[2] - sb[0]), 0.75, 1.3) * 1.04;        // stessa taglia del Gelo normale (l'alone non conta)
+      key += '_super'; img = tinted('gelo_' + key, supImg0);
+    } else if (runMode) { key += '_run'; img = runImg; }
     const cw = img.width / 4, ch = img.height / 3, lvl = P.lvl || 1;
     const spNow = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1);
     P._sp = (P._sp == null ? spNow : P._sp + (spNow - P._sp) * 0.12);        // velocità "morbida": niente cambi bruschi idle/nuoto
     const sp = P._sp;
     let ft, still = false;
-    if (runMode) {
+    if (superMode) {
+      const seq = SUPSEQ[form];
+      ft = (P.dive || P.boostT > 0) ? 5 : spN > 0.1 ? seq[Math.floor(t * (9 + spN * 8)) % seq.length] : 0;
+    }
+    else if (runMode) {
       const seq = key === 'mole_f_run' ? [2, 3, 4, 5] : [0, 1, 2, 3, 4, 5];       // talpa Lei: i primi due frame sono senza fiocco
       ft = seq[Math.floor(t * (P.dive || P.boostT > 0 ? 16 : spN > 0.1 ? 9 + spN * 8 : (form === 'bird' || form === 'dragon') ? 7 : 5)) % seq.length];
     }
@@ -483,7 +495,7 @@
     else { P._mv = sp > (P._mv ? 0.2 : 0.35); ft = P._mv ? po.move[1] : po.idle[0]; }
     const pb = (still && P.frame != null) || runMode ? { a: ft, b: ft, m: 1 } : DS.poseBlend(P, 'g', ft, t, 0.11);
     let fa = pb.a, fb = pb.b === pb.a ? null : pb.b, mix = pb.m;
-    const dw = 150, u = dw / cw, dh = ch * u;
+    const dw = 150 * supK, u = dw / cw, dh = ch * u;
     const A = anchors(key, fa, cw, ch, u, po), B = fb != null ? anchors(key, fb, cw, ch, u, po) : null;
     const ox = (A ? A.ox : 0) * (1 - mix) + (B ? B.ox : 0) * mix, oy = (A ? A.oy : 0) * (1 - mix) + (B ? B.oy : 0) * mix;
     const wv = still ? 0 : runMode ? Math.sin(t * 9) * 0.015 : Math.sin(t * (5 + sp * 6)) * (0.02 + 0.075 * sp), bob = still ? 0 : Math.sin(t * 2.2) * 2.2 * (1 - sp * 0.6);

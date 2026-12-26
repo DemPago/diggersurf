@@ -939,6 +939,7 @@
     if (Q.get('boss') === '1') G.sunk = G.world.goal;
     if (Q.get('lvl') !== null) { const n = Number(Q.get('lvl')); G.xp = DS.LEVELS[n - 1]; G.lvl = n; G.P.lvl = n; G.P.shield = n >= 3 ? 3 : 0; G.P.scale = 1 + 1.5 * (1 - Math.exp(-G.xp / 45)); }
     if (Q.get('sh') !== null) G.P.shield = Number(Q.get('sh'));
+    if (Q.get('pw') !== null) G.P.power = 999;      // prova: Gelo super
     if (Q.get('py') !== null) { G.P.y = Number(Q.get('py')); G.cam.y = G.P.y * 0.82 - 40; }
   }
   $('again').addEventListener('click', () => endAction && endAction());
