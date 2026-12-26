@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Enemy lab</title><style>body{margin:0;background:#fff}canvas{display:block}</style></head><body>
+<!-- Pagina di sviluppo: disegna un nemico grande su fondo bianco (riferimento per generare le sprite). ?k=galleon&bg=fff -->
+<canvas id="c" width="1024" height="1024"></canvas>
+<script src="src/worlds.js"></script><script src="src/assets.js"></script><script src="src/audio.js"></script><script src="src/sprdata.js"></script><script src="src/renderer.js"></script>
+<script>
+const q = new URLSearchParams(location.search), k = q.get('k') || 'skiff', c = document.getElementById('c').getContext('2d');
+c.fillStyle = q.get('bg') || '#ffffff'; c.fillRect(0, 0, 1024, 1024);
+const SIZE = { skiff: 46, barge: 58, raider: 44, urchin: 40, scarab: 42, golem: 46, icebreaker: 110, sandskiff: 115, galleon: 120, logger: 115, driller: 115, airship: 120, mothership: 120 };
+const Z = Number(q.get('z') || 0) || (k in SIZE ? (SIZE[k] > 100 ? 2.6 : 5.2) : 1);
+if (k in DS.Render.creatures) {
+  const s = SIZE[k], e = { kind: k, size: s, r: s, t: 0.3, id: 1, boss: s > 100, state: 'idle', wt: 0, windDur: 1, face: 1, vx: 0, vy: 0, hp: 10, maxHp: 10, flash: 0, surface: true };
+  c.save(); c.translate(512, 560); c.scale(Z * (q.get('z') ? 1 : 1) * (SIZE[k] > 100 ? 1 : 1), Z); DS.Render.creatures[k](c, e, 0.3); c.restore();
+} else {
+  const G = { cam: { x: 0, y: 0 }, minions: [{ kind: k, x: 0, y: 0, vx: 1, vy: 0, t: 0.4, life: 5 }] }, V = { VW: 0, VH: 0 };
+  c.save(); c.translate(512, 512); c.scale(Z || 6, Z || 6); DS.Render.drawMinions(c, G, V); c.restore();
+}
+</script></body></html>

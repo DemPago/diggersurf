@@ -970,6 +970,21 @@
     const c = SX, cs = SC.width;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cs, cs);
     c.translate(cs / 2, cs / 2);
+    const sheet = DS.Assets.get('s_' + e.kind);
+    if (sheet) {                                    // foglio 4x3 di stati: 0-1 base, 2 mira, 3 sparo, 4 scatto, 5 scudo, 6-7 danneggiata, 8 colpo, 9 cannone rovente
+      const cw = sheet.width / 4, ch = sheet.height / 3, hpf = e.hp / e.maxHp, gun = e.kind === 'barge';
+      let fr;
+      if (e.hitT > 0) fr = e.armor > 0 ? 5 : 8;
+      else if (e.state === 'wind') fr = gun ? 9 : 2;
+      else if (e.state === 'recover') fr = 3;
+      else if (e.state === 'attack') fr = 4;
+      else fr = hpf < 0.25 ? 7 : hpf < 0.5 ? 6 : Math.floor(t * 1.6 + e.id) % 2;
+      const bb = (DS.SPR && DS.SPR['e_' + e.kind] && DS.SPR['e_' + e.kind][0]) || [0, 0, 400, 300, 0, 0], k = (e.size * (e.boss ? 4.0 : 3.4)) / cw;
+      c.save(); c.scale(-1, 1);                     // i fogli guardano a sinistra
+      c.drawImage(sheet, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, -cw * k / 2, -(bb[3] * ch / 300) * k + e.size * 0.35, cw * k, ch * k);
+      c.restore();
+      return;
+    }
     const img = DS.Assets.get('e_' + e.kind);
     if (img) { const k = (e.size * (e.boss ? 3.2 : 2.8)) / Math.max(img.width, img.height); c.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); }
     else CREATURES[e.kind](c, e, t);
@@ -1472,5 +1487,5 @@
   }
 
   for (const k of Object.keys(FORMS)) { const proc = FORMS[k]; FORMS[k] = function (c, P, t) { if (!drawSprite(k, c, P, t)) proc(c, P, t); }; }
-  DS.Render = { draw, shade, forms: FORMS, looks: LOOKS, setLook };
+  DS.Render = { draw, shade, forms: FORMS, creatures: CREATURES, drawMinions, drawEnemy, looks: LOOKS, setLook };
 })();

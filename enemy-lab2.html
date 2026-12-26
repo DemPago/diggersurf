@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#9cd">
+<canvas id="c" width="1280" height="500"></canvas>
+<script src="src/worlds.js"></script><script src="src/assets.js"></script><script src="src/audio.js"></script><script src="src/sprdata.js"></script><script src="src/renderer.js"></script>
+<script>
+const q=new URLSearchParams(location.search), c=document.getElementById('c').getContext('2d');
+DS.Assets.ready.then(()=>{
+ c.fillStyle='#8fc8ee';c.fillRect(0,0,1280,500);c.fillStyle='#2a6aa8';c.fillRect(0,330,1280,170);
+ const G={cam:{x:0,y:0},t:1,world:DS.WORLDS[1],state:'play',P:{x:0,y:0}}, V={VW:1280,VH:500};
+ const mk=(kind,size,boss,state,hp,x)=>({id:3,kind,size,r:size,boss,surface:true,x:x-640,y:80,t:1,state,wt:0.3,windDur:1,face:1,vx:0,vy:0,hp,maxHp:100,lag:hp,armor:0,hitT:0,def:{}});
+ const sts=[['idle',100],['wind',100],['recover',100],['idle',40],['idle',15]];
+ sts.forEach((s,i)=>{ try{DS.Render.drawEnemy(c,mk(q.get('k')||'sandskiff',+(q.get('s')||115),(q.get('b')||'1')==='1',s[0],s[1],130+i*250),G,V);}catch(e){document.title=e.message;} });
+});
+</script></body></html>
