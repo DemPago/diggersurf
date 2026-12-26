@@ -28,7 +28,7 @@
     const F = {
       def, god: !!opt.god, auto: !!opt.auto, x: 120, y: GROUND, vx: 0, vy: 0, on: true, face: 1, hp: 5, maxHp: 5, inv: 0, power: 0, combo: 0,
       t: 0, kills: 0, state: 'play', endT: 0, camX: 0, jumpHeld: false, jumpBuf: 0, coyote: 0, finish: def.len,
-      spotted: 0, crouch: false, plats: [], turrets: [], soldiers: [], crates: [], bullets: [], nades: [], pellets: [], hearts: [], texts: [], parts: [], shake: 0, flash: 0,
+      spotted: 0, crouch: false, en: 100, shoot: 0, orbs: [], cHeld: false, plats: [], turrets: [], soldiers: [], crates: [], bullets: [], nades: [], pellets: [], hearts: [], texts: [], parts: [], shake: 0, flash: 0,
     };
     let x = 760;
     while (x < def.len - 700) {
@@ -86,6 +86,42 @@
     text(F, F.x, F.y - 70, '-1', '#ff6a6a', 34); A.sfx('hurt'); puff(F, F.x, F.y - 20, 8, '#ffb070');
     if (F.hp <= 0) { F.state = 'lost'; F.endT = 1; api.end(false, F); }
   }
+  /* ------------------------------------------------------------ palla di energia (condivisa con lo stage veicoli) */
+  const ORB_COST = 34, SHOOT_T = 0.5;
+  function orbFire(F) {
+    if (F.en < ORB_COST || F.shoot > 0.25) return false;
+    F.en -= ORB_COST; F.shoot = SHOOT_T; A.sfx('shoot');
+    F.orbs.push({ x: F.x + F.face * 62, y: F.y - 46, vx: F.face * 760, t: 0, hit: 0, life: 1.5 });
+    return true;
+  }
+  function orbTick(F, dt) {
+    F.en = Math.min(100, F.en + dt * 13); F.shoot = Math.max(0, F.shoot - dt);
+    for (const o of F.orbs) { o.t += dt; if (o.hit > 0) { o.hit -= dt; continue; } o.x += o.vx * dt; o.life -= dt; if (o.life <= 0) o.hit = -1; }
+    F.orbs = F.orbs.filter((o) => o.hit >= 0 && o.life > -1);
+  }
+  function orbBurst(F, o) { o.hit = 0.28; o.vx = 0; F.parts.push({ x: o.x, y: o.y, vx: 0, vy: 0, life: 0.2, r: 60, col: 'rgba(150,225,255,0.4)' }); }
+  const shootPose = (F) => { if (!(F.shoot > 0)) return -1; const e = SHOOT_T - F.shoot; return e < 0.12 ? 1 : e < 0.34 ? 2 : F.en < ORB_COST ? 3 : -1; };
+  function drawOrbs(c, F, cam) {
+    const im = DS.Assets.get('orb'); if (!im) return;
+    for (const o of F.orbs) {
+      const sx = o.x - cam, hit = o.hit > 0, fr = hit ? 3 : o.t < 0.07 ? 0 : 1 + (Math.floor(o.t / 0.06) % 2), grow = hit ? 1 + (0.28 - o.hit) * 3.4 : 1, a = hit ? Math.min(1, o.hit * 5) : 1;
+      const cw = im.width / 4, k = 0.3 * grow * (fr === 0 ? 0.8 : 1);
+      c.save(); c.translate(sx, o.y); if (o.vx < 0) c.scale(-1, 1); c.globalAlpha = a;
+      glow(c, 0, 0, 62 * grow, 'rgba(120,215,255,1)', 0.55);
+      c.drawImage(im, fr * cw, 0, cw, im.height, -cw * k / 2, -im.height * k / 2, cw * k, im.height * k);
+      c.restore();
+    }
+  }
+  function drawEnergy(c, x, y, en) {
+    c.save(); c.font = '900 13px "Trebuchet MS",sans-serif'; c.textAlign = 'left'; c.lineWidth = 4; c.strokeStyle = OL; c.strokeText('C', x, y + 5); c.fillStyle = '#fff'; c.fillText('C', x, y + 5);
+    for (let i = 0; i < 3; i++) {
+      const f = clamp((en - i * ORB_COST) / ORB_COST, 0, 1), cx = x + 30 + i * 28;
+      c.beginPath(); c.arc(cx, y, 11, 0, TAU); c.fillStyle = 'rgba(10,20,50,0.7)'; c.fill(); c.lineWidth = 3; c.strokeStyle = OL; c.stroke();
+      if (f > 0) { c.beginPath(); c.arc(cx, y, 8.5 * Math.sqrt(f), 0, TAU); c.fillStyle = f >= 1 ? '#9ae8ff' : '#3a8ad0'; c.fill(); if (f >= 1) glow(c, cx, y, 20, 'rgba(120,215,255,1)', 0.5); }
+    }
+    c.restore();
+  }
+
   function update(G, dt, keys, api) {
     const F = G.fox, def = F.def, VW = api.VW;
     F.t += dt; G.t = F.t;
@@ -95,7 +131,7 @@
     for (const p of F.parts) { p.life -= dt; p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     F.parts = F.parts.filter((p) => p.life > 0);
     if (F.state !== 'play') { F.vx *= 0.95; return; }
-    F.inv = Math.max(0, F.inv - dt); F.power = Math.max(0, F.power - dt);
+    F.inv = Math.max(0, F.inv - dt); F.power = Math.max(0, F.power - dt); orbTick(F, dt);
 
     // ---- comandi
     let L = keys.ArrowLeft || keys.KeyA, R = keys.ArrowRight || keys.KeyD, J = keys.Space || keys.ArrowUp || keys.KeyW;
@@ -104,6 +140,7 @@
       for (const c of F.crates) { const d = c.x - 32 - F.x; if (d > 0 && d < 110) J = 1; }
       for (const s of F.soldiers) { const d = s.x - F.x; if (!s.dead && d > 0 && d < 150 + (s.type === 'helm' ? 40 : 0)) J = 1; }
       for (const b of F.bullets) { const d = b.x - F.x; if (Math.abs(d) < 220 && d * b.vx < 0) J = 1; }
+      for (const s of F.soldiers) { const d = s.x - F.x; if (!s.dead && d > 200 && d < 520 && s.gy >= GROUND && F.en >= ORB_COST) keys = Object.assign({}, keys, { KeyC: 1 }); }
     }
     const D = keys.ArrowDown || keys.KeyS;
     F.crouch = !!(D && F.on && !J && !F.auto);
@@ -144,6 +181,26 @@
       if (s.alert) return; s.alert = true; s.state = 'idle'; s.cool = 0.5; if (!F.spotted) text(F, s.x, s.gy - 130, why || 'SCOPERTO!', '#ff6a5a', 34); F.spotted++; A.sfx('warn');
     };
     const alarm = (x, r) => { for (const q of F.soldiers) if (!q.dead && !q.alert && Math.abs(q.x - x) < r) raise(q, 'ALLARME!'); };
+    // ---- palla di energia: C (o V). Fa rumore: i soldati vicini si accorgono di te
+    const CK = keys.KeyC || keys.KeyV;
+    if (CK && !F.cHeld && orbFire(F)) alarm(F.x, 300);
+    F.cHeld = !!CK;
+    for (const o of F.orbs) {
+      if (o.hit > 0) continue;
+      let used = false;
+      for (const s of F.soldiers) {
+        if (s.dead || Math.abs(o.x - s.x) > 42 || o.y < s.gy - 120 || o.y > s.gy) continue;
+        used = true;
+        if (s.type === 'helm' && s.hp > 1) { s.hp = 1; s.helmOn = false; s.stun = 0.9; A.sfx('clink'); text(F, s.x, s.gy - 120, 'CLINK!', '#cfe3ff', 30); }
+        else { s.dead = true; s.deadT = 0; F.kills++; G.score += 150; alarm(s.x, 280); text(F, s.x, s.gy - 110, 'ENERGIA! +150', '#9ae8ff', 28); A.sfx('kill'); F.shake = 8; puff(F, s.x, s.gy - 50, 12, '#7ad0ff'); }
+        break;
+      }
+      if (!used) for (const T of F.turrets) if (!T.dead && Math.abs(o.x - T.x) < 46 && o.y > GROUND - 150 && o.y < GROUND - 20) { T.dead = true; used = true; F.kills++; G.score += 200; A.sfx('kill'); text(F, T.x, GROUND - 150, 'TORRETTA! +200', '#9ae8ff', 30); puff(F, T.x, GROUND - 90, 14, '#aab4c6'); }
+      if (!used) for (const c of F.crates) if (!c.dead && Math.abs(o.x - c.x) < c.w / 2 + 6 && o.y > GROUND - c.h) {
+        used = true; if (c.turret && !c.turret.dead) { c.turret.dead = true; c.dead = true; F.kills++; G.score += 200; A.sfx('kill'); text(F, c.x, GROUND - c.h - 60, 'TORRETTA! +200', '#9ae8ff', 30); puff(F, c.x, GROUND - c.h, 14, '#aab4c6'); }
+      }
+      if (used) orbBurst(F, o);
+    }
     // ---- soldati
     const hurtMe = (fx) => hurt(F, api, fx);
     for (const s of F.soldiers) {
@@ -219,7 +276,7 @@
     // ---- palline, cuori
     for (const p of F.pellets) {
       if (!p.got && Math.abs(F.x - p.x) < (p.pow ? 40 : 28) && Math.abs(F.y - 22 - p.y) < (p.pow ? 46 : 34)) {
-        p.got = true; G.score += p.pow ? 100 : 10;
+        p.got = true; G.score += p.pow ? 100 : 10; F.en = Math.min(100, F.en + (p.pow ? 50 : 6));
         if (p.pow) { F.power = 8; text(F, p.x, p.y - 40, 'SUPER VOLPE!', '#ffe38a', 38); A.sfx('power'); } else A.sfx('pellet');
       }
     }
@@ -450,6 +507,15 @@
     const rimg = DS.Assets.get('gelo_fox_run'), rbbs = DS.SPR && DS.SPR.fox_run;
     const cw = img.width / 4, ch = img.height / 3, t = F.t, spd = Math.abs(F.vx), air = F.on === false;
     let fa, fb = null, mix = 0, run = false;
+    const sp = F.state !== 'lost' && F.state !== 'won' && !F.crouch && !(F.inv > 1.2) ? shootPose(F) : -1, sim = DS.Assets.get('fox_shoot');
+    if (sp >= 0 && sim) {
+      const w = sim.width / 4;
+      c.save(); c.translate(sx, F.y); if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
+      c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 34, 5, 0, 0, TAU); c.fill();
+      c.scale(F.face, 1); const dw = w * 0.25, dh = sim.height * 0.25;
+      c.drawImage(sim, sp * w, 0, w, sim.height, -dw / 2, -142, dw, dh);
+      c.restore(); return true;
+    }
     if (F.crouch) { const ci = DS.Assets.get('gelo_fox_crawl'); if (ci && DS.SPR.fox_crawl) { img = ci; bbs = DS.SPR.fox_crawl; run = true; fa = Math.abs(F.vx) > 15 ? Math.floor(t * (6 + Math.abs(F.vx) / 25)) % 12 : 0; } else fa = 2; }
     else if (F.state === 'lost') fa = 7;
     else if (F.state === 'won') { const si = DS.Assets.get('gelo_fox_super'); if (si && DS.SPR.fox_super) { img = si; bbs = DS.SPR.fox_super; run = true; fa = 4; } else fa = 8; }
@@ -606,11 +672,13 @@
       if (n.fuse >= 0) { const r = 110 * (1 - n.fuse / 0.6); ctx.beginPath(); ctx.arc(sx, n.gy - 4, 110, Math.PI, TAU); ctx.strokeStyle = 'rgba(255,90,70,0.55)'; ctx.setLineDash([8, 8]); ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx, n.gy - 4, r, Math.PI, TAU); ctx.fillStyle = 'rgba(255,90,70,0.22)'; ctx.fill(); }
     }
     drawFox(ctx, F, F.x - cam);
+    drawOrbs(ctx, F, cam);
     for (const p of F.parts) { ctx.globalAlpha = clamp(p.life * 2, 0, 1); ctx.beginPath(); ctx.arc(p.x - cam, p.y, p.r, 0, TAU); ctx.fillStyle = p.col; ctx.fill(); ctx.globalAlpha = 1; }
     for (const tx of F.texts) { ctx.globalAlpha = clamp(tx.life * 2, 0, 1); ctx.font = '800 ' + tx.size + 'px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = OL; ctx.strokeText(tx.s, tx.x - cam, tx.y); ctx.fillStyle = tx.col; ctx.fillText(tx.s, tx.x - cam, tx.y); ctx.globalAlpha = 1; }
     // bruma in basso e lampo di danno
     const vg = ctx.createLinearGradient(0, VH - 120, 0, VH); vg.addColorStop(0, 'rgba(10,6,20,0)'); vg.addColorStop(1, 'rgba(10,6,20,0.45)'); ctx.fillStyle = vg; ctx.fillRect(0, VH - 120, VW, 120);
     if (F.flash > 0) { ctx.fillStyle = 'rgba(255,60,60,' + F.flash * 0.45 + ')'; ctx.fillRect(0, 0, VW, VH); }
+    drawEnergy(ctx, 26, VH - 36, F.en);
     ctx.restore();
   }
 
@@ -625,10 +693,10 @@
     $('progress').firstElementChild.style.width = Math.min(100, (F.x / F.finish) * 100) + '%';
     $('plabel').textContent = 'Verso la bandiera · ' + (F.spotted ? 'scoperto ' + F.spotted + ' volte' : 'mai scoperto: bonus FANTASMA');
     $('goalnote').textContent = F.power > 0 ? 'SUPER VOLPE! ' + Math.ceil(F.power) : F.crouch ? 'FURTIVO' : '';
-    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SPAZIO: salta · pesta i soldati alle spalle' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
+    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SPAZIO: salta · pesta i soldati alle spalle · C: palla di energia' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none';
     $('bossbar').classList.add('hidden');
   }
 
-  DS.Fox = { init, update, draw, hud, drawFox };
+  DS.Fox = { init, update, draw, hud, drawFox, orbFire, orbTick, orbBurst, drawOrbs, drawEnergy, shootPose };
 })();

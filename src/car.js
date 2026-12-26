@@ -28,6 +28,7 @@
     const v = VEH[def.veh || 'purple'], bb = DS.SPR && DS.SPR[v.spr], W = bb ? (bb[0][2] - bb[0][0]) * K * (DS.Assets.get(v.key) ? 1 : 0) || 430 : 430, H = bb ? (bb[0][3] - bb[0][1]) * K : 286;
     return {
       veh: v, half: W / 2, push: W / 2 + 23, reach: W / 2 + 47, H, roofH: v.roof * H,
+      en: 100, shoot: 0, orbs: [], cHeld: false,
       def, auto: !!(opt && opt.auto), t: 0, state: 'ready', ready: 1.8, time: v.time, hp: v.hp, max: v.hp, x: 200, y: GROUND, vy: 0, on: true, onCar: false, face: 1, vx: 0,
       atk: 0, atkT: 0, atkType: 0, cool: 0, combo: 0, comboT: 0, best: 0, meter: 0, hits: [], parts: [], texts: [], bursts: [], shake: 0, flash: 0, hitstop: 0, slow: 0,
       rk: 0, rv: 0, bn: 0, lit: 0, spaceHeld: false, xHeld: false, jumpHeld: false, endT: 0, hitsN: 0, koT: 0,
@@ -84,7 +85,7 @@
     F.shake = Math.max(0, F.shake - dt * 45); F.flash = Math.max(0, F.flash - dt * 1.4); F.lit = Math.max(0, F.lit - dt * 7); F.bn = Math.max(0, F.bn - dt * 6);
     F.rv += (-F.rk * 260 - F.rv * 7) * dt; F.rk += F.rv * dt;
     if (F.hitstop > 0) { F.hitstop -= real; return; }
-    F.t += dt; G.t = F.t;
+    F.t += dt; G.t = F.t; DS.Fox.orbTick(F, dt);
     if (F.state === 'ready') { F.ready -= dt; if (F.ready <= 0) { F.state = 'play'; A.sfx('level'); } }
     const f = 1 - F.hp / F.max, top = carTop(F);
     if (f > 0.45 && Math.random() < dt * (8 + f * 28)) smoke(F, cx + rnd(-0.42, 0.42) * F.half, top + 20, f > 0.75 ? 'rgba(30,24,36,0.65)' : 'rgba(170,170,180,0.55)');
@@ -119,6 +120,10 @@
     F.time -= dt; F.comboT -= dt; if (F.comboT <= 0) F.combo = 0;
     F.cool -= dt; F.atk = Math.max(0, F.atk - dt);
     const reach = Math.abs(F.x - cx) < F.reach;
+    const CK = keys.KeyC || keys.KeyV || (F.auto && F.en >= 34 && !reach);
+    if (CK && !F.cHeld) DS.Fox.orbFire(F);
+    F.cHeld = !!CK;
+    for (const o of F.orbs) if (o.hit <= 0 && Math.abs(o.x - cx) < F.half * 0.85 && o.y > GROUND - F.H * 1.05) { DS.Fox.orbBurst(F, o); hit(G, F, api, 11, 'n'); }
     if (S && !F.spaceHeld && F.cool <= 0) {
       F.spaceHeld = true; F.atkType = 1 - F.atkType; F.atk = 0.2; F.atkT = F.atk; F.cool = 0.12;
       if (reach) hit(G, F, api, F.atkType ? 3.6 : 4.4, 'n'); else { A.sfx('splash'); text(F, F.x + 70 * F.face, F.y - 110, 'troppo lontano!', '#fff', 20); }
@@ -323,10 +328,10 @@
     drawBG(ctx, F, VW, VH);
     drawCar(ctx, F, cx);
     // ---- volpe e mosse
-    const fx = { t: F.t, vx: F.vx, vy: F.vy, on: F.on, face: F.face, inv: 0, atk: F.atk > 0, power: F.meter >= 100 ? 1 : 0, y: F.y };
+    const fx = { shoot: F.shoot, en: F.en, t: F.t, vx: F.vx, vy: F.vy, on: F.on, face: F.face, inv: 0, atk: F.atk > 0, power: F.meter >= 100 ? 1 : 0, y: F.y };
     const lunge = F.atk > 0 ? Math.sin((1 - F.atk / F.atkT) * Math.PI) : 0;
     ctx.save(); ctx.translate(lunge * (F.atkType === 2 ? 70 : 34) * F.face, 0);
-    DS.Fox.drawFox(ctx, fx, F.x);
+    DS.Fox.drawFox(ctx, fx, F.x); DS.Fox.drawOrbs(ctx, F, 0);
     if (F.atk > 0) {
       ctx.save(); ctx.translate(F.x, F.y); ctx.scale(1.3 * F.face, 1.3); ctx.lineCap = 'round';
       const sp = F.atkType === 2;
@@ -370,6 +375,7 @@
     ctx.fillStyle = F.meter >= 100 ? lg(ctx, 0, 40, 0, 56, ['#fff6b0', '#ffc030']) : lg(ctx, 0, 40, 0, 56, ['#9ae8ff', '#2a8ae0']); ctx.fillRect(26, 40, (mw - 4) * F.meter / 100, 16); ctx.restore();
     big(F.meter >= 100 ? 'X = MOSSA SPECIALE!' : 'ENERGIA', 30, 84, 18, F.meter >= 100 ? '#ffe38a' : '#fff', 'left');
     if (F.combo >= 3) { const k = 1 + Math.min(0.5, F.combo * 0.02) + F.lit * 0.15; ctx.save(); ctx.translate(30, 168); ctx.scale(k, k); big(String(F.combo), 0, 0, 58, '#ffe38a', 'left'); big('HIT COMBO', 4, 30, 24, '#fff', 'left'); ctx.restore(); }
+    DS.Fox.drawEnergy(ctx, 30, 104, F.en);
     ctx.textAlign = 'center';
     if (F.state === 'ready') big(F.ready > 0.8 ? 'PRONTI?' : 'VIA!', VW / 2, VH / 2 - 60, F.ready > 0.8 ? 84 : 110, F.ready > 0.8 ? '#fff' : '#ffd34f');
     if (F.state === 'won') { F.koT = Math.min(1, F.koT + 0.016); big('K.O.', VW / 2, VH / 2 - 40, 60 + F.koT * 80, '#ff4a3a'); }
@@ -380,7 +386,7 @@
   function hud(G, $) {
     const F = G.fox;
     $('hearts').innerHTML = ''; $('score').textContent = ''; $('progress').classList.add('hidden'); $('goalnote').textContent = '';
-    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta (anche sul cofano!) · SPAZIO: pugni e calci · X: mossa speciale a barra piena' : '';
+    $('hint').textContent = F.state === 'play' && F.t < 9 ? 'Frecce: muoviti · SU: salta (anche sul cofano!) · SPAZIO: pugni e calci · X: mossa speciale a barra piena · C: palla di energia' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none'; $('bossbar').classList.add('hidden');
   }
 
