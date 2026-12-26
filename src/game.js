@@ -255,7 +255,7 @@
     A.sfx('bang');
   }
   function fireAt(e, mode) {
-    const P = G.P, d = Math.hypot(e.tx - e.x, e.ty - e.y), wp = e.boss ? 'cannon' : G.world.weapon;
+    const P = G.P, d = Math.hypot(e.tx - e.x, e.ty - e.y), wp = e.boss || e.kind === 'barge' ? 'cannon' : G.world.weapon;   // la barca col cannone spara sempre palle di cannone
     if (mode === 'rain') { for (let i = 0; i < 8; i++) G.projs.push({ x: P.x + (i - 3.5) * 120 + rnd(-30, 30), y: -620 - rnd(0, 160), vx: 0, vy: 260, r: 17, life: 6, col: G.world.proj, g: GRAV_ARC, kind: 'ball' }); A.sfx('boom'); return; }
     if (!e.boss && G.lvl >= 5 && Math.random() < 0.4) {       // livello 5: tirano fuori le bombe
       arc(e, e.tx, e.ty, clamp(d / 520, 0.9, 1.4), '#b05cff', 16, 'bomb'); A.sfx('warn'); return;
