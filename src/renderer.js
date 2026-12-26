@@ -387,6 +387,46 @@
     }
   }
 
+
+  /* --- sprite professionali (fogli 4x3 generati a parte): se ci sono, sostituiscono il disegno procedurale --- */
+  // fogli: assets/player/gelo_<forma>_<f|m>.png · pose: 0 planata, 1 ala su, 2 ala giù, 3 crociera, 4 scatto, 5 scatto+grido,
+  //        6 colpito, 7 ko, 8 energia, 9 furioso, 10 canta, 11 tuffo
+  const ANCH = {     // [testa x, y, raggio, corpo x, y, inclinazione] in px di una cella 350x262
+    0: [245, 122, 32, 150, 150, 0.05], 1: [232, 125, 34, 150, 168, -0.2], 2: [215, 128, 32, 140, 165, 0.3], 3: [240, 142, 32, 150, 150, -0.1],
+    4: [245, 100, 32, 160, 123, 0], 5: [225, 110, 34, 125, 125, -0.15], 6: [205, 93, 30, 120, 150, -0.4], 9: [195, 60, 32, 160, 135, 0], 10: [185, 75, 32, 180, 140, 0], 11: [200, 100, 32, 140, 165, -0.2],
+  };
+  function drawSprite(form, c, P, t) {
+    const img = DS.Assets.get('gelo_' + form + '_' + (L.gender === 'f' ? 'f' : 'm'));
+    if (!img) return false;
+    const cw = img.width / 4, ch = img.height / 3, sp = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1), lvl = P.lvl || 1;
+    let fr;
+    if (P.frame != null) fr = P.frame;
+    else if (P.inv > 1.2) fr = 6;
+    else if (P.power > 0) fr = 9;
+    else if (P.dive) fr = 11;
+    else if (P.boostT > 0) fr = Math.floor(t * 12) % 2 ? 5 : 4;
+    else fr = [1, 0, 2, 0][Math.floor(t * (6 + sp * 7)) % 4];
+    const dw = 150, u = dw / cw, dh = ch * u, pv = cw / 350;
+    c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh);
+    const A = ANCH[fr] || ANCH[0], hx = (A[0] * pv - cw / 2) * u, hy = (A[1] * pv - ch / 2) * u, hs = A[2] * pv * u / 13, bx = (A[3] * pv - cw / 2) * u, by = (A[4] * pv - ch / 2) * u;
+    if (lvl >= 3 && (P.shield || 0) > 0) {
+      c.save(); c.translate(bx, by + 4 * hs); c.rotate(A[5]); c.scale(hs * 0.62, hs * 0.62);
+      armorSet(c, () => { c.beginPath(); c.ellipse(0, 0, 26, 17, 0, 0, TAU); }, lvl, P.shield || 0, { x: -14, sx: 12, sy: -14 });
+      c.restore();
+    }
+    if (lvl >= 2) {
+      c.save(); c.translate(hx, hy + 1.5 * hs); c.scale(hs * 0.72, hs * 0.72);
+      helmetSet(c, lvl, {
+        dome: () => { c.moveTo(13, -2); c.bezierCurveTo(13, -14, 4, -18, -4, -17); c.bezierCurveTo(-11, -16, -14, -9, -13, -2); c.lineTo(2, -5); c.lineTo(13, -2); },
+        sp: [[-9, -14, -0.6, -1], [-3, -17, -0.2, -1], [3, -18, 0.2, -1], [9, -14, 0.7, -1]],
+        horns: [[-5, -16, -10, -24, -15, -25], [6, -17, 11, -24, 16, -21]],
+        hl: [-8, -13, -1, -17, 6, -15], nose: [12, -3, 15, 3, 11, 3],
+      });
+      c.restore();
+    }
+    return true;
+  }
+
   const FORMS = {
     fish(c, P, t) {
       const sp = clamp(Math.hypot(P.vx, P.vy) / 700, 0, 1), f = Math.sin(t * (8 + sp * 12)), wag = f * (4 + sp * 8);
@@ -1423,5 +1463,6 @@
     }
   }
 
+  for (const k of Object.keys(FORMS)) { const proc = FORMS[k]; FORMS[k] = function (c, P, t) { if (!drawSprite(k, c, P, t)) proc(c, P, t); }; }
   DS.Render = { draw, shade, forms: FORMS, looks: LOOKS, setLook };
 })();
