@@ -437,7 +437,10 @@
     P._sp = (P._sp == null ? spNow : P._sp + (spNow - P._sp) * 0.12);        // velocità "morbida": niente cambi bruschi idle/nuoto
     const sp = P._sp;
     let ft, still = false;
-    if (runMode) ft = Math.floor(t * (P.dive || P.boostT > 0 ? 16 : spN > 0.1 ? 9 + spN * 8 : (form === 'bird' || form === 'dragon') ? 7 : 5)) % 6;
+    if (runMode) {
+      const seq = key === 'mole_f_run' ? [2, 3, 4, 5] : [0, 1, 2, 3, 4, 5];       // talpa Lei: i primi due frame sono senza fiocco
+      ft = seq[Math.floor(t * (P.dive || P.boostT > 0 ? 16 : spN > 0.1 ? 9 + spN * 8 : (form === 'bird' || form === 'dragon') ? 7 : 5)) % seq.length];
+    }
     else if (P.frame != null) { ft = P.frame; still = true; }
     else if (P.inv > 1.2) { ft = 6; still = true; }
     else if (P.power > 0) { ft = 9; still = true; }
