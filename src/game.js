@@ -822,10 +822,10 @@
       box.appendChild(b);
     });
     DS.FOXES.forEach((f, i) => {
-      const unlocked = Q.get('unlock') === '1' || save.gems.includes(f.after);
+      const unlocked = Q.get('unlock') === '1' || (f.after ? save.gems.includes(f.after) : !!(save.foxWon && save.foxWon[f.afterFox]));
       const b = document.createElement('button');
       b.className = 'w fox'; b.disabled = !unlocked;
-      b.innerHTML = '<b>' + (f.type === 'car' ? '🚗 ' : '🦊 ') + f.name + '</b><small>' + (unlocked ? f.tagline : 'Si sblocca con la gemma del mondo ' + DS.WORLDS.find((w) => w.id === f.after).name + '.') + '</small><em>' + (save.fox && save.fox[f.id] ? 'Record ' + save.fox[f.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
+      b.innerHTML = '<b>' + (f.type === 'car' ? '🚗 ' : '🦊 ') + f.name + '</b><small>' + (unlocked ? f.tagline : (f.after ? 'Si sblocca con la gemma del mondo ' + DS.WORLDS.find((w) => w.id === f.after).name + '.' : 'Si sblocca demolendo il veicolo precedente.')) + '</small><em>' + (save.fox && save.fox[f.id] ? 'Record ' + save.fox[f.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
       b.addEventListener('click', () => { A.unlock(); startFox(i); });
       box.appendChild(b);
     });
@@ -906,12 +906,14 @@
   const foxApi = { get VW() { return VW; }, end(won, F) {
     A.stopDrone(); const def = G.world, k = def.id;
     const best = G.score > ((save.fox && save.fox[k]) || 0);
-    if (best) { save.fox = save.fox || {}; save.fox[k] = G.score; persist(); }
+    if (best) { save.fox = save.fox || {}; save.fox[k] = G.score; }
+    if (won) { save.foxWon = save.foxWon || {}; save.foxWon[k] = 1; }
+    if (best || won) persist();
     setTimeout(() => {
       const car = def.type === 'car';
-      $('endtitle').textContent = car ? (won ? 'Auto demolita!' : 'Tempo scaduto!') : won ? (F.ghost ? 'Fantasma! Mai scoperto' : 'Bandiera raggiunta!') : 'Preso dai soldati!';
+      $('endtitle').textContent = car ? (won ? F.veh.name.charAt(0) + F.veh.name.slice(1).toLowerCase() + ' demolit' + F.veh.art + '!' : 'Tempo scaduto!') : won ? (F.ghost ? 'Fantasma! Mai scoperto' : 'Bandiera raggiunta!') : 'Preso dai soldati!';
       $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (best ? ' · <b>nuovo record!</b>' : '') + '<br>' + (car ? F.summary : 'Soldati pestati: ' + F.kills + ' · HP rimasti: ' + Math.max(0, F.hp) + (F.ghost ? ' · bonus fantasma +400' : ''));
-      const i = G.fi; endAction = () => startFox(i); $('again').textContent = won ? 'Rigioca' : 'Riprova';
+      const i = G.fi, nx = car && won && DS.FOXES[i + 1] && DS.FOXES[i + 1].type === 'car' ? i + 1 : i; endAction = () => startFox(nx); $('again').textContent = nx !== i ? 'Prossimo veicolo' : won ? 'Rigioca' : 'Riprova';
       $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
     }, won ? 1400 : 900);
   } };

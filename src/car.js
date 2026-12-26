@@ -5,15 +5,30 @@
   const DS = (window.DS = window.DS || {});
   const A = DS.Audio;
   const OL = '#1c1530', TAU = Math.PI * 2, GROUND = 560;
-  const K = 1.3, HALF = 215, PUSH = 238, REACH = 262;       // scala dell'auto e sue misure di contatto
+  const K = 1.3;                                              // scala dello sprite (uguale per tutti i veicoli)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-  DS.FOXES.push({ id: 'car1', type: 'car', name: 'Rompi la macchina', after: 'vulcano', tagline: 'Quadro bonus: demolisci l\'auto in 30 secondi!' });
+  /* un livello per veicolo, in ordine: ognuno si sblocca vincendo il precedente; l'ultimo è la Yaris */
+  const L_CAR = ['PARABREZZA!', 'FARI!', 'PARAURTI!', 'COFANO!', 'SPECCHIETTO!', 'RUOTA!'];
+  const VEH = {
+    purple: { key: 'car', spr: 'car', name: 'PURPLE GT', art: 'a', hp: 320, time: 30, roof: 0.6, labels: L_CAR, col: ['#8a3ad8', '#b878ff', '#4a1f92'] },
+    ape: { key: 'veh_ape', spr: 'veh_ape', name: 'APE CAR', art: 'a', hp: 250, time: 30, roof: 0.85, labels: ['PARABREZZA!', 'FARO!', 'PARAURTI!', 'CASSONE!', 'PORTIERA!', 'RUOTA!'], col: ['#4a7a9a', '#8ab4cc', '#2a4a62'] },
+    ibiza: { key: 'veh_ibiza', spr: 'veh_ibiza', name: 'IBIZA', art: 'a', hp: 340, time: 30, roof: 0.85, labels: L_CAR, col: ['#d8302a', '#ff7a6a', '#7a1410'] },
+    camion: { key: 'veh_camion', spr: 'veh_camion', name: 'CAMION', art: 'o', hp: 440, time: 33, roof: 0.85, labels: ['PARABREZZA!', 'FARI!', 'PARAURTI!', 'TELONE!', 'PORTIERA!', 'RUOTA!'], col: ['#c8362a', '#d8c9a0', '#5a5e66'] },
+    elicottero: { key: 'veh_elicottero', spr: 'veh_elicottero', name: 'ELICOTTERO', art: 'o', hp: 400, time: 33, roof: 0.7, labels: ['FINESTRINO!', 'FARO!', 'CODA!', 'ROTORE!', 'PORTA!', 'PATTINO!'], col: ['#5a7a3a', '#8aa860', '#2a3a1a'] },
+    carro: { key: 'veh_carro', spr: 'veh_carro', name: 'CARRO ARMATO', art: 'o', hp: 560, time: 38, roof: 0.8, labels: ['ANTENNA!', 'FARO!', 'PARAFANGO!', 'CANNONE!', 'SPORTELLO!', 'CINGOLO!'], col: ['#4a6a3a', '#7a9a5a', '#2a3a22'] },
+    yaris: { key: 'veh_yaris', spr: 'veh_yaris', name: 'YARIS', art: 'a', hp: 420, time: 32, roof: 0.85, labels: L_CAR, col: ['#9aaabc', '#d0dae6', '#58687a'] },
+  };
+  const ORDER = [['purple', 'Rompi la macchina', 'Quadro bonus: demolisci l\'auto viola in 30 secondi!'], ['ape', 'Ape Car', 'Piccola ma tosta: demolisci l\'Ape!'], ['ibiza', 'Ibiza', 'La utilitaria rossa: più danni, più fuoco.'],
+    ['camion', 'Camion', 'Un bestione col telone: servono più colpi.'], ['elicottero', 'Elicottero', 'Atterrato per sbaglio: abbattilo a pugni!'], ['carro', 'Carro armato', 'Corazzato e duro: il quadro più lungo.'], ['yaris', 'Yaris (finale)', 'L\'ultima sfida: la Yaris!']];
+  ORDER.forEach((o, i) => DS.FOXES.push(Object.assign({ id: 'car' + (i + 1), type: 'car', name: o[1], tagline: o[2], veh: o[0] }, i === 0 ? { after: 'vulcano' } : { afterFox: 'car' + i })));
 
   function init(def, opt) {
+    const v = VEH[def.veh || 'purple'], bb = DS.SPR && DS.SPR[v.spr], W = bb ? (bb[0][2] - bb[0][0]) * K * (DS.Assets.get(v.key) ? 1 : 0) || 430 : 430, H = bb ? (bb[0][3] - bb[0][1]) * K : 286;
     return {
-      def, auto: !!(opt && opt.auto), t: 0, state: 'ready', ready: 1.8, time: 30, hp: 320, max: 320, x: 200, y: GROUND, vy: 0, on: true, onCar: false, face: 1, vx: 0,
+      veh: v, half: W / 2, push: W / 2 + 23, reach: W / 2 + 47, H, roofH: v.roof * H,
+      def, auto: !!(opt && opt.auto), t: 0, state: 'ready', ready: 1.8, time: v.time, hp: v.hp, max: v.hp, x: 200, y: GROUND, vy: 0, on: true, onCar: false, face: 1, vx: 0,
       atk: 0, atkT: 0, atkType: 0, cool: 0, combo: 0, comboT: 0, best: 0, meter: 0, hits: [], parts: [], texts: [], bursts: [], shake: 0, flash: 0, hitstop: 0, slow: 0,
       rk: 0, rv: 0, bn: 0, lit: 0, spaceHeld: false, xHeld: false, jumpHeld: false, endT: 0, hitsN: 0, koT: 0,
       glassGone: false, lightsGone: false, doorGone: false, hoodGone: false, wheelGone: false, bumperGone: false, botT: 0, botJump: 0, botJumpNow: 0,
@@ -25,7 +40,7 @@
   function debris(F, x, y, n, col, big) { for (let i = 0; i < n; i++) F.parts.push({ x, y, vx: rnd(-1, 1) * (big ? 560 : 360), vy: -rnd(140, big ? 700 : 460), life: rnd(0.9, 1.7), r: rnd(3, big ? 15 : 8), col, g: 1500, rot: rnd(0, 6), vr: rnd(-12, 12), sq: Math.random() < 0.65 }); }
   function spark(F, x, y, n) { for (let i = 0; i < n; i++) F.parts.push({ x, y, vx: rnd(-1, 1) * 460, vy: rnd(-1, 0.3) * 460, life: rnd(0.15, 0.42), r: rnd(1.5, 3.6), col: '#ffe38a', g: 600, glow: true }); }
   function smoke(F, x, y, col) { F.parts.push({ x, y, vx: rnd(-25, 25), vy: -rnd(60, 150), life: rnd(0.8, 1.5), r: rnd(9, 22), col, grow: 22 }); }
-  const carTop = (F) => GROUND - (F.hoodGone ? 150 : 172) * (1 - 0.18 * clamp((1 - F.hp / F.max - 0.5) * 2, 0, 1) - 0.02 * F.bn);
+  const carTop = (F) => GROUND - F.roofH * (F.hoodGone ? 0.87 : 1) * (1 - 0.18 * clamp((1 - F.hp / F.max - 0.5) * 2, 0, 1) - 0.02 * F.bn);
 
   /* ------------------------------------------------------------ colpi */
   function hit(G, F, api, dmg, kind) {
@@ -40,18 +55,19 @@
     const lx = clamp((F.x - cx) / K + rnd(-80, 110), -185, 185), ly = rnd(-165, -45);
     F.hits.push({ x: lx, y: ly, r: rnd(13, 21) + (big ? 14 : 0), a: rnd(0, 6), big });
     if (F.hits.length > 46) F.hits.shift();
-    const wx = cx + lx * K, wy = GROUND + ly * K;
+    const wx = cx + clamp(F.x - cx + rnd(-100, 140), -F.half * 0.85, F.half * 0.85), wy = GROUND - F.H * rnd(0.2, 0.75);
     F.bursts.push({ x: wx, y: wy, r: big ? 74 : 46, life: 0.26, a: rnd(0, 3), word: big ? (kind === 'sp' ? 'KABOOM' : 'THUD') : ['POW', 'BAM', 'WHAM', 'SMACK', 'CRACK'][(Math.random() * 5) | 0] });
-    spark(F, wx, wy, big ? 24 : 10); debris(F, wx, wy, big ? 16 : 4, ['#8a3ad8', '#b878ff', '#4a1f92'][(Math.random() * 3) | 0], big);
+    spark(F, wx, wy, big ? 24 : 10); debris(F, wx, wy, big ? 16 : 4, F.veh.col[(Math.random() * 3) | 0], big);
     text(F, wx + rnd(-30, 30), wy - 78, kind === 'sp' ? 'SMASH!' : kind === 'st' ? 'SCHIACCIATA!' : F.combo >= 5 ? F.combo + ' HIT!' : String(Math.round(d)), kind === 'sp' ? '#ffe38a' : '#fff', kind === 'sp' ? 54 : 28);
     A.sfx(kind === 'sp' ? 'boom' : 'clink');
     const f = 1 - F.hp / F.max;
-    if (!F.glassGone && f > 0.28) { F.glassGone = true; debris(F, cx, GROUND - 200, 22, '#bfe6ff', false); text(F, cx, GROUND - 270, 'PARABREZZA!', '#ffd34f', 34); A.sfx('splash'); }
-    if (!F.lightsGone && f > 0.42) { F.lightsGone = true; spark(F, cx - 150 * K, GROUND - 100, 16); spark(F, cx + 150 * K, GROUND - 100, 16); text(F, cx, GROUND - 310, 'FARI!', '#ffd34f', 34); }
-    if (!F.bumperGone && f > 0.55) { F.bumperGone = true; debris(F, cx - 190 * K, GROUND - 40, 10, '#4a1f92', true); text(F, cx - 190 * K, GROUND - 120, 'PARAURTI!', '#ffd34f', 30); }
-    if (!F.hoodGone && f > 0.66) { F.hoodGone = true; debris(F, cx, GROUND - 150, 18, '#7a3ad0', true); text(F, cx, GROUND - 270, 'COFANO!', '#ffd34f', 34); }
-    if (!F.doorGone && f > 0.76) { F.doorGone = true; debris(F, cx - 190 * K, GROUND - 190, 12, '#6a2ec0', true); text(F, cx - 190 * K, GROUND - 240, 'SPECCHIETTO!', '#ffd34f', 30); }
-    if (!F.wheelGone && f > 0.86) { F.wheelGone = true; debris(F, cx - 190 * K, GROUND - 40, 14, '#222', true); text(F, cx - 190 * K, GROUND - 150, 'RUOTA!', '#ffd34f', 34); }
+    const lb = F.veh.labels, hf = F.half * 0.9, Hh = F.H;
+    if (!F.glassGone && f > 0.28) { F.glassGone = true; debris(F, cx, GROUND - Hh * 0.7, 22, '#bfe6ff', false); text(F, cx, GROUND - Hh - 20, lb[0], '#ffd34f', 34); A.sfx('splash'); }
+    if (!F.lightsGone && f > 0.42) { F.lightsGone = true; spark(F, cx - hf, GROUND - Hh * 0.35, 16); spark(F, cx + hf, GROUND - Hh * 0.35, 16); text(F, cx, GROUND - Hh - 60, lb[1], '#ffd34f', 34); }
+    if (!F.bumperGone && f > 0.55) { F.bumperGone = true; debris(F, cx - hf, GROUND - 40, 10, F.veh.col[2], true); text(F, cx - hf, GROUND - Hh * 0.45, lb[2], '#ffd34f', 30); }
+    if (!F.hoodGone && f > 0.66) { F.hoodGone = true; debris(F, cx, GROUND - Hh * 0.55, 18, F.veh.col[0], true); text(F, cx, GROUND - Hh - 20, lb[3], '#ffd34f', 34); }
+    if (!F.doorGone && f > 0.76) { F.doorGone = true; debris(F, cx - hf, GROUND - Hh * 0.6, 12, F.veh.col[1], true); text(F, cx - hf, GROUND - Hh * 0.8, lb[4], '#ffd34f', 30); }
+    if (!F.wheelGone && f > 0.86) { F.wheelGone = true; debris(F, cx - hf, GROUND - 40, 14, '#222', true); text(F, cx - hf, GROUND - Hh * 0.5, lb[5], '#ffd34f', 34); }
   }
 
   /* ------------------------------------------------------------ aggiornamento */
@@ -71,13 +87,13 @@
     F.t += dt; G.t = F.t;
     if (F.state === 'ready') { F.ready -= dt; if (F.ready <= 0) { F.state = 'play'; A.sfx('level'); } }
     const f = 1 - F.hp / F.max, top = carTop(F);
-    if (f > 0.45 && Math.random() < dt * (8 + f * 28)) smoke(F, cx + rnd(-90, 90), top + 20, f > 0.75 ? 'rgba(30,24,36,0.65)' : 'rgba(170,170,180,0.55)');
-    if (f > 0.78 && Math.random() < dt * 40) F.parts.push({ x: cx + rnd(-100, 100), y: top + 26, vx: rnd(-30, 30), vy: -rnd(100, 260), life: rnd(0.3, 0.6), r: rnd(7, 16), col: Math.random() < 0.5 ? 'rgba(255,160,40,0.85)' : 'rgba(255,90,30,0.85)', glow: true });
+    if (f > 0.45 && Math.random() < dt * (8 + f * 28)) smoke(F, cx + rnd(-0.42, 0.42) * F.half, top + 20, f > 0.75 ? 'rgba(30,24,36,0.65)' : 'rgba(170,170,180,0.55)');
+    if (f > 0.78 && Math.random() < dt * 40) F.parts.push({ x: cx + rnd(-0.46, 0.46) * F.half, y: top + 26, vx: rnd(-30, 30), vy: -rnd(100, 260), life: rnd(0.3, 0.6), r: rnd(7, 16), col: Math.random() < 0.5 ? 'rgba(255,160,40,0.85)' : 'rgba(255,90,30,0.85)', glow: true });
     // ---- comandi
     let L = keys.ArrowLeft || keys.KeyA, R = keys.ArrowRight || keys.KeyD, J = keys.ArrowUp || keys.KeyW, S = keys.Space, X = keys.KeyX || keys.KeyZ;
     const playing = F.state === 'play';
     if (F.auto && playing) {
-      F.botT -= dt; R = F.x < cx - PUSH - 20 ? 1 : 0; L = F.x > cx - PUSH - 4 ? 1 : 0; S = F.botT < 0.06; if (F.botT < 0) F.botT = 0.13; X = F.meter >= 100;
+      F.botT -= dt; R = F.x < cx - F.push - 20 ? 1 : 0; L = F.x > cx - F.push - 4 ? 1 : 0; S = F.botT < 0.06; if (F.botT < 0) F.botT = 0.13; X = F.meter >= 100;
       F.botJump -= dt; if (F.botJump < 0) { F.botJump = 3.2; F.botJumpNow = 0.12; } if (F.botJumpNow > 0) { F.botJumpNow -= dt; J = 1; R = 1; }
     }
     if (!playing) { L = R = J = S = X = 0; }
@@ -87,22 +103,22 @@
     F.jumpHeld = !!J;
     if (!J && F.vy < -300) F.vy += 2600 * dt;
     const prevY = F.y; F.vy += 2300 * dt; F.x = clamp(F.x + F.vx * dt, 70, VW - 70);
-    if (F.onCar && F.on) { F.y = top; F.vy = 0; if (Math.abs(F.x - cx) > HALF) { F.on = false; F.onCar = false; } }
+    if (F.onCar && F.on) { F.y = top; F.vy = 0; if (Math.abs(F.x - cx) > F.half) { F.on = false; F.onCar = false; } }
     else {
       F.y += F.vy * dt; F.on = false; F.onCar = false;
       if (F.y >= GROUND) { F.y = GROUND; F.vy = 0; F.on = true; }
-      if (F.vy >= 0 && Math.abs(F.x - cx) < HALF && prevY <= top + 2 && F.y >= top) {
+      if (F.vy >= 0 && Math.abs(F.x - cx) < F.half && prevY <= top + 2 && F.y >= top) {
         const hard = F.vy > 380; F.y = top; F.vy = 0; F.on = true; F.onCar = true;
         if (hard && playing) hit(G, F, api, 9, 'st');
       }
-      if (F.y > top + 6 && Math.abs(F.x - cx) < PUSH) F.x = F.x < cx ? cx - PUSH : cx + PUSH;
+      if (F.y > top + 6 && Math.abs(F.x - cx) < F.push) F.x = F.x < cx ? cx - F.push : cx + F.push;
     }
     F.face = F.x < cx ? 1 : -1;
     if (F.state === 'won' || F.state === 'lost') { F.endT -= dt; return; }
     if (!playing) return;
     F.time -= dt; F.comboT -= dt; if (F.comboT <= 0) F.combo = 0;
     F.cool -= dt; F.atk = Math.max(0, F.atk - dt);
-    const reach = Math.abs(F.x - cx) < REACH;
+    const reach = Math.abs(F.x - cx) < F.reach;
     if (S && !F.spaceHeld && F.cool <= 0) {
       F.spaceHeld = true; F.atkType = 1 - F.atkType; F.atk = 0.2; F.atkT = F.atk; F.cool = 0.12;
       if (reach) hit(G, F, api, F.atkType ? 3.6 : 4.4, 'n'); else { A.sfx('splash'); text(F, F.x + 70 * F.face, F.y - 110, 'troppo lontano!', '#fff', 20); }
@@ -112,10 +128,10 @@
     if (!X) F.xHeld = false;
     if (F.hp <= 0) {
       F.state = 'won'; F.endT = 2.4; F.flash = 0.7; F.shake = 36; F.slow = 0.9; F.koT = 0; A.sfx('boom');
-      debris(F, cx, GROUND - 110, 60, '#8a3ad8', true); debris(F, cx, GROUND - 110, 20, '#222', true); spark(F, cx, GROUND - 110, 50);
-      F.bursts.push({ x: cx, y: GROUND - 110, r: 190, life: 0.5, a: 0, word: 'K.O.' });
-      const bonus = Math.round(F.time * 100) + F.best * 50; G.score += 1000 + bonus; F.summary = 'Auto distrutta con ' + Math.round(F.time) + ' secondi di anticipo · combo massima ' + F.best;
-      text(F, cx, GROUND - 330, F.time > 15 ? 'PERFETTO!' : 'DISTRUTTA!', '#ffe38a', 64);
+      debris(F, cx, GROUND - F.H * 0.4, 60, F.veh.col[0], true); debris(F, cx, GROUND - F.H * 0.4, 20, '#222', true); spark(F, cx, GROUND - F.H * 0.4, 50);
+      F.bursts.push({ x: cx, y: GROUND - F.H * 0.4, r: 190, life: 0.5, a: 0, word: 'K.O.' });
+      const bonus = Math.round(F.time * 100) + F.best * 50; G.score += 1000 + bonus; F.summary = F.veh.name.charAt(0) + F.veh.name.slice(1).toLowerCase() + ' distrutt' + F.veh.art + ' con ' + Math.round(F.time) + ' secondi di anticipo · combo massima ' + F.best;
+      text(F, cx, GROUND - 330, F.time > 15 ? 'PERFETTO!' : 'DISTRUTT' + F.veh.art.toUpperCase() + '!', '#ffe38a', 64);
       setTimeout(() => api.end(true, F), 2100);
     } else if (F.time <= 0) {
       F.state = 'lost'; F.endT = 1; G.score += Math.round((1 - F.hp / F.max) * 500); F.summary = 'Tempo scaduto: danni al ' + Math.round((1 - F.hp / F.max) * 100) + '%';
@@ -193,16 +209,16 @@
 
   // auto disegnata (foglio 4x3 di 12 stadi di danno, dal nuovo all'accartocciato)
   function drawCarSprite(c, F, cx) {
-    const img = DS.Assets.get('car'), bbs = DS.SPR && DS.SPR.car;
+    const img = DS.Assets.get(F.veh.key), bbs = DS.SPR && DS.SPR[F.veh.spr];
     if (!img || !bbs) return false;
     const d = clamp(1 - F.hp / F.max, 0, 1), fr = Math.min(11, Math.floor(d * 12)), u = img.width / 1600, b = bbs[fr].map((v) => v * u);   // u: il foglio può avere risoluzione maggiore di quella dei dati (1600)
-    const cw = img.width / 4, ch = img.height / 3, sq = 1 - 0.025 * F.bn, W = 430, k = W / ((bbs[0][2] - bbs[0][0]) * u);
+    const cw = img.width / 4, ch = img.height / 3, sq = 1 - 0.025 * F.bn, k = K / u;
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.translate(cx + F.rk + rnd(-1, 1) * F.shake * 0.4, GROUND);
-    c.fillStyle = 'rgba(30,20,50,0.4)'; c.beginPath(); c.ellipse(0, 8, 250, 20, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(30,20,50,0.4)'; c.beginPath(); c.ellipse(0, 8, F.half * 1.15, 20, 0, 0, TAU); c.fill();
     c.scale(1, sq);
     c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - ((b[0] + b[2]) / 2 - cw / 2)) * k, (-ch / 2 - (b[3] - ch / 2)) * k + 6, cw * k, ch * k);
     c.restore();
-    if (d > 0.8) glow(c, cx, GROUND - 130, 190, 'rgba(255,140,40,1)', 0.35 + 0.1 * Math.sin(F.t * 20));
+    if (d > 0.8) glow(c, cx, GROUND - F.H * 0.45, F.half * 0.9, 'rgba(255,140,40,1)', 0.35 + 0.1 * Math.sin(F.t * 20));
     return true;
   }
   function drawCar(c, F, cx) {
@@ -348,7 +364,7 @@
     ctx.beginPath(); ctx.moveTo(bx - 2, by); ctx.lineTo(bx + bw + 2, by); ctx.lineTo(bx + bw - 6, by + 22); ctx.lineTo(bx + 6, by + 22); ctx.closePath(); ctx.fillStyle = '#5a1a3a'; ctx.fill(); ctx.clip();
     ctx.fillStyle = lg(ctx, 0, by, 0, by + 22, ['#fff3a0', '#ffb830', '#e8761f']); ctx.fillRect(bx, by, bw * frac, 22); ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(bx, by + 2, bw * frac, 5);
     ctx.fillStyle = 'rgba(20,10,40,0.45)'; for (let i = 1; i < 10; i++) ctx.fillRect(bx + bw * i / 10, by, 2, 22); ctx.restore();
-    big('PURPLE GT', bx + bw, by + 60, 22, '#fff', 'right'); big(Math.round(100 - frac * 100) + '% distrutta', bx + bw, by + 84, 16, '#ffd877', 'right');
+    big(F.veh.name, bx + bw, by + 60, 22, '#fff', 'right'); big(Math.round(100 - frac * 100) + '% distrutt' + F.veh.art, bx + bw, by + 84, 16, '#ffd877', 'right');
     const mw = 250; ctx.beginPath(); ctx.moveTo(22, 34); ctx.lineTo(22 + mw + 12, 34); ctx.lineTo(22 + mw, 62); ctx.lineTo(30, 62); ctx.closePath(); fsx(ctx, '#150f30', 4);
     ctx.save(); ctx.beginPath(); ctx.moveTo(30, 40); ctx.lineTo(22 + mw + 4, 40); ctx.lineTo(22 + mw - 4, 56); ctx.lineTo(34, 56); ctx.closePath(); ctx.fillStyle = '#16305a'; ctx.fill(); ctx.clip();
     ctx.fillStyle = F.meter >= 100 ? lg(ctx, 0, 40, 0, 56, ['#fff6b0', '#ffc030']) : lg(ctx, 0, 40, 0, 56, ['#9ae8ff', '#2a8ae0']); ctx.fillRect(26, 40, (mw - 4) * F.meter / 100, 16); ctx.restore();
