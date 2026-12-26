@@ -558,7 +558,7 @@
 
   /* ------------------------------------------------------------ aggiornamento */
   function update(dt) {
-    if (G.mode === 'fox') { DS.Fox.update(G, dt, keys, foxApi); return; }
+    if (G.mode === 'fox') { foxMod().update(G, dt, keys, foxApi); return; }
     if (G.hitstop > 0) { G.hitstop -= dt; return; }
     const P = G.P, w = G.world, ph = w.phys, cam = G.cam;
     G.t += dt;
@@ -735,7 +735,7 @@
   let hudKey = '', windTxt = '';
   function hud() {
     if (G.state === 'menu') return;
-    if (G.mode === 'fox') { DS.Fox.hud(G, $); return; }
+    if (G.mode === 'fox') { foxMod().hud(G, $); return; }
     ['energy', 'xp', 'combo'].forEach((id) => { $(id).style.display = ''; });
     const wt = G.world.wind ? (() => { const v = DS.windAt(G.world, G.t), n = Math.min(4, Math.round(Math.abs(v) / 90)); return n ? 'VENTO ' + (v > 0 ? '→'.repeat(n) : '←'.repeat(n)) : 'VENTO calmo'; })() : '';
     if (wt !== windTxt) { windTxt = wt; $('wind').textContent = wt; }
@@ -788,7 +788,7 @@
       const unlocked = Q.get('unlock') === '1' || save.gems.includes(f.after);
       const b = document.createElement('button');
       b.className = 'w fox'; b.disabled = !unlocked;
-      b.innerHTML = '<b>🦊 ' + f.name + '</b><small>' + (unlocked ? f.tagline : 'Si sblocca con la gemma del mondo ' + DS.WORLDS.find((w) => w.id === f.after).name + '.') + '</small><em>' + (save.fox && save.fox[f.id] ? 'Record ' + save.fox[f.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
+      b.innerHTML = '<b>' + (f.type === 'car' ? '🚗 ' : '🦊 ') + f.name + '</b><small>' + (unlocked ? f.tagline : 'Si sblocca con la gemma del mondo ' + DS.WORLDS.find((w) => w.id === f.after).name + '.') + '</small><em>' + (save.fox && save.fox[f.id] ? 'Record ' + save.fox[f.id] : unlocked ? 'Gioca' : 'Bloccato') + '</em>';
       b.addEventListener('click', () => { A.unlock(); startFox(i); });
       box.appendChild(b);
     });
@@ -834,7 +834,7 @@
     ['Gelo', 'Gelo è l\'ultimo della sua razza aliena. Il suo mondo si è spezzato in sette frammenti, e nessuno è rimasto a ricostruirlo.'],
     ['Le sette Gemme Magiche', 'Ogni mondo custodisce una Gemma Magica. Con tutte e sette, Gelo potrà ripristinare il suo pianeta e la sua gente.'],
     ['Cambia forma', 'Per sopravvivere Gelo cambia forma in ogni mondo: pesce, talpa, drago, uccello… Mangia, cresci, indossa elmo e armatura.'],
-    ['Quadri speciali', 'Per entrare nelle basi dei soldati Gelo si traveste da volpe. Sono quadri extra: niente gemme, solo corsa, salti e pestate in testa.'],
+    ['Quadri speciali', 'Per entrare nelle basi dei soldati Gelo si traveste da volpe e si muove di nascosto: ombre, torrette e coni di vista. In più c\'è una palestra dove demolire un\'auto a pugni. Sono extra: niente gemme.'],
     ['Attento agli uomini', 'Cacciatori e soldati hanno fiutato le gemme. Più sei forte, più cercheranno di farti tornare indietro.']];
   let storyI = 0, storyOpen = false;
   function showStory(i) {
@@ -857,21 +857,23 @@
   }, true);
 
   /* ------------------------------------------------------------ quadri speciali: la volpe */
+  const foxMod = () => (G.fox.def.type === 'car' ? DS.Car : DS.Fox);
   function startFox(i) {
     const def = DS.FOXES[i];
-    G = { mode: 'fox', state: 'play', world: def, fi: i, t: 0, score: 0, fox: DS.Fox.init(def, { god: GOD, auto: AUTO }) };
+    G = { mode: 'fox', state: 'play', world: def, fi: i, t: 0, score: 0, fox: (def.type === 'car' ? DS.Car : DS.Fox).init(def, { god: GOD, auto: AUTO }) };
     hudKey = '';
     $('menu').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden');
-    A.drone(52, 0.6); banner(def.name, 'Salta sulla testa dei soldati e arriva alla bandiera!');
-    const sim = Number(Q.get('sim')) || 0; for (let k = 0; k < sim * 60 && G.fox.state === 'play'; k++) DS.Fox.update(G, 1 / 60, keys, foxApi);
+    A.drone(52, 0.6); banner(def.name, def.type === 'car' ? 'Hai 30 secondi: distruggi l\'auto!' : 'Resta nell\'ombra, evita torrette e coni di vista: arriva alla bandiera!');
+    const sim = Number(Q.get('sim')) || 0; for (let k = 0; k < sim * 60 && (G.fox.state === 'play' || G.fox.state === 'ready'); k++) foxMod().update(G, 1 / 60, keys, foxApi);
   }
   const foxApi = { get VW() { return VW; }, end(won, F) {
     A.stopDrone(); const def = G.world, k = def.id;
     const best = G.score > ((save.fox && save.fox[k]) || 0);
     if (best) { save.fox = save.fox || {}; save.fox[k] = G.score; persist(); }
     setTimeout(() => {
-      $('endtitle').textContent = won ? 'Bandiera raggiunta!' : 'Preso dai soldati!';
-      $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (best ? ' · <b>nuovo record!</b>' : '') + '<br>Soldati pestati: ' + F.kills + ' · HP rimasti: ' + Math.max(0, F.hp);
+      const car = def.type === 'car';
+      $('endtitle').textContent = car ? (won ? 'Auto demolita!' : 'Tempo scaduto!') : won ? (F.ghost ? 'Fantasma! Mai scoperto' : 'Bandiera raggiunta!') : 'Preso dai soldati!';
+      $('endtext').innerHTML = 'Punteggio <b>' + G.score + '</b>' + (best ? ' · <b>nuovo record!</b>' : '') + '<br>' + (car ? F.summary : 'Soldati pestati: ' + F.kills + ' · HP rimasti: ' + Math.max(0, F.hp) + (F.ghost ? ' · bonus fantasma +400' : ''));
       const i = G.fi; endAction = () => startFox(i); $('again').textContent = won ? 'Rigioca' : 'Riprova';
       $('end').classList.remove('hidden'); $('hud').classList.add('hidden');
     }, won ? 1400 : 900);
@@ -911,7 +913,7 @@
     const dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts;
     update(dt);
     ctx.setTransform(S, 0, 0, S, 0, 0);
-    if (G.mode === 'fox') DS.Fox.draw(ctx, G, { VW, VH }); else DS.Render.draw(ctx, G, { VW, VH });
+    if (G.mode === 'fox') foxMod().draw(ctx, G, { VW, VH }); else DS.Render.draw(ctx, G, { VW, VH });
     hud();
     if (customOpen) drawPreview(ts);
     if (ts - lastSave > 4000) { lastSave = ts; saveRun(); }

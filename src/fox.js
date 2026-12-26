@@ -13,14 +13,14 @@
   const srnd = () => { seedv = (seedv * 16807) % 2147483647; return (seedv - 1) / 2147483646; };
 
   DS.FOXES = [
-    { id: 'fox1', name: 'Avamposto', after: 'dune', len: 5200, diff: 1, sky: ['#2b3a66', '#b86a6a', '#f2b36a'], tagline: 'Quadro speciale: una volpe tra i soldati.' },
-    { id: 'fox2', name: 'Base militare', after: 'foresta', len: 6800, diff: 1.4, sky: ['#1e2a4a', '#8a4a6a', '#e08a5a'], tagline: 'Quadro speciale: più soldati, più granate.' },
-    { id: 'fox3', name: 'Fortezza', after: 'cielo', len: 8400, diff: 1.8, sky: ['#14183a', '#5a2a5a', '#d05a4a'], tagline: 'Quadro speciale: la fortezza dei soldati.' },
+    { id: 'fox1', name: 'Avamposto', after: 'dune', len: 5200, diff: 1, sky: ['#2b3a66', '#b86a6a', '#f2b36a'], tagline: 'Missione furtiva: scivola tra i soldati senza farti vedere.' },
+    { id: 'fox2', name: 'Base militare', after: 'foresta', len: 6800, diff: 1.4, sky: ['#1e2a4a', '#8a4a6a', '#e08a5a'], tagline: 'Furtività: più soldati, granate e torrette con il faro.' },
+    { id: 'fox3', name: 'Fortezza', after: 'cielo', len: 8400, diff: 1.8, sky: ['#14183a', '#5a2a5a', '#d05a4a'], tagline: 'Furtività: la fortezza, piena di torrette.' },
   ];
 
   /* ------------------------------------------------------------ creazione del livello */
   function mk(type, x) {
-    return { type, x, hp: type === 'helm' ? 2 : 1, face: -1, cool: 0.8 + srnd() * 1.4, state: 'idle', t: 0, dead: false, deadT: 0, vx: 0, stun: 0, anim: srnd() * 6, helmOn: true };
+    return { type, x, hp: type === 'helm' ? 2 : 1, face: srnd() < 0.5 ? -1 : 1, alert: false, det: 0, turn: 1.5 + srnd() * 3, cool: 0.8 + srnd() * 1.4, state: 'idle', t: 0, dead: false, deadT: 0, vx: 0, stun: 0, anim: srnd() * 6, helmOn: true };
   }
   function init(def, opt) {
     opt = opt || {};
@@ -28,7 +28,7 @@
     const F = {
       def, god: !!opt.god, auto: !!opt.auto, x: 120, y: GROUND, vx: 0, vy: 0, on: true, face: 1, hp: 5, maxHp: 5, inv: 0, power: 0, combo: 0,
       t: 0, kills: 0, state: 'play', endT: 0, camX: 0, jumpHeld: false, jumpBuf: 0, coyote: 0, finish: def.len,
-      soldiers: [], crates: [], bullets: [], nades: [], pellets: [], hearts: [], texts: [], parts: [], shake: 0, flash: 0,
+      spotted: 0, crouch: false, turrets: [], soldiers: [], crates: [], bullets: [], nades: [], pellets: [], hearts: [], texts: [], parts: [], shake: 0, flash: 0,
     };
     let x = 760;
     while (x < def.len - 700) {
@@ -42,6 +42,12 @@
     for (let sx = 400; sx < def.len - 500; sx += 560) {                  // file di palline
       const n = 6, base = sx + srnd() * 120;
       for (let i = 0; i < n; i++) F.pellets.push({ x: base + i * 48, y: GROUND - 120 - (i % 2 ? 0 : 0), pow: false, ph: i });
+    }
+    // torrette con faro: piazzate a intervalli, si prendono a pestate dall'alto
+    for (let tx = 1300 / Math.sqrt(def.diff); tx < def.len - 900; tx += (1500 + srnd() * 500) / Math.sqrt(def.diff)) {
+      F.crates = F.crates.filter((c) => Math.abs(c.x - tx) > 110); F.soldiers = F.soldiers.filter((q) => Math.abs(q.x - tx) > 110);
+      const T = { x: Math.round(tx), dead: false, ph: srnd() * 6, lock: 0, cool: 0, burst: 0, bt: 0, gx: tx, lit: false };
+      F.turrets.push(T); F.crates.push({ x: T.x, w: 60, h: 64, turret: T });
     }
     F.pellets.push({ x: Math.round(def.len * 0.5), y: GROUND - 150, pow: true, ph: 0 });
     F.hearts.push({ x: Math.round(def.len * 0.33), y: GROUND - 185 }, { x: Math.round(def.len * 0.66), y: GROUND - 185 });
@@ -78,8 +84,10 @@
       for (const s of F.soldiers) { const d = s.x - F.x; if (!s.dead && d > 0 && d < 150 + (s.type === 'helm' ? 40 : 0)) J = 1; }
       for (const b of F.bullets) { const d = b.x - F.x; if (Math.abs(d) < 220 && d * b.vx < 0) J = 1; }
     }
+    const D = keys.ArrowDown || keys.KeyS;
+    F.crouch = !!(D && F.on && !J && !F.auto);
     const want = (R ? 1 : 0) - (L ? 1 : 0);
-    F.vx += (want * 340 - F.vx) * Math.min(1, dt * (F.on ? 10 : 5));
+    F.vx += (want * 340 * (F.crouch ? 0.42 : 1) - F.vx) * Math.min(1, dt * (F.on ? 10 : 5));
     if (want) F.face = want;
     if (J && !F.jumpHeld) F.jumpBuf = 0.12;
     F.jumpHeld = !!J; F.jumpBuf -= dt; F.coyote = F.on ? 0.1 : F.coyote - dt;
@@ -97,17 +105,38 @@
     if (F.y >= GROUND) { F.y = GROUND; F.vy = 0; F.on = true; }
     for (const c of F.crates) {
       const top = GROUND - c.h;
-      if (F.vy >= 0 && Math.abs(F.x - c.x) < c.w / 2 + 14 && prevY <= top + 2 && F.y >= top) { F.y = top; F.vy = 0; F.on = true; }
+      if (F.vy >= 0 && Math.abs(F.x - c.x) < c.w / 2 + 14 && prevY <= top + 2 && F.y >= top) {
+        F.y = top; F.vy = 0; F.on = true;
+        if (c.turret && !c.turret.dead) { c.turret.dead = true; c.dead = true; F.kills++; G.score += 200; F.vy = -700; F.on = false; F.shake = 10; A.sfx('kill'); text(F, c.x, top - 60, 'TORRETTA! +200', '#ffe38a', 30); puff(F, c.x, top, 14, '#aab4c6'); }
+      }
     }
 
+    F.crates = F.crates.filter((c) => !c.dead);
+    // ---- furtività: linea di vista, nascondigli, allarme
+    const hiddenFrom = (ax) => {
+      if (F.y < GROUND - 4) return false;
+      for (const c of F.crates) { if (c.turret) continue; if (c.x > Math.min(ax, F.x) + 10 && c.x < Math.max(ax, F.x) - 10 && (c.h >= 128 || F.crouch)) return true; }
+      return false;
+    };
+    const raise = (s, why) => {
+      if (s.alert) return; s.alert = true; s.state = 'idle'; s.cool = 0.5; if (!F.spotted) text(F, s.x, GROUND - 130, why || 'SCOPERTO!', '#ff6a5a', 34); F.spotted++; A.sfx('warn');
+    };
+    const alarm = (x, r) => { for (const q of F.soldiers) if (!q.dead && !q.alert && Math.abs(q.x - x) < r) raise(q, 'ALLARME!'); };
     // ---- soldati
     const hurtMe = (fx) => hurt(F, api, fx);
     for (const s of F.soldiers) {
       if (s.dead) { s.deadT += dt; continue; }
       const dx = F.x - s.x; s.anim += dt; s.stun -= dt;
       if (s.stun > 0) continue;
-      if (s.state === 'idle' && s.type !== 'helm') s.face = dx > 0 ? 1 : -1;
-      if (s.type === 'helm') {
+      if (!s.alert) {                                // di ronda: guarda in una direzione, ogni tanto si gira
+        s.turn -= dt; if (s.turn <= 0) { s.face = -s.face; s.turn = 2.2 + srnd() * 3; }
+        if (s.type === 'helm') { s.vx = s.face * 38; s.x += s.vx * dt; } else s.vx = 0;
+        const range = F.crouch ? 230 : 430, front = dx * s.face > 0, near = Math.abs(dx) < (F.crouch ? 42 : 95);
+        const seen = Math.abs(dx) < range && (front || near) && !hiddenFrom(s.x);
+        if (seen) { s.det += dt * (Math.abs(dx) < 170 ? 2.4 : 1.3); if (s.det >= 0.75) { raise(s); alarm(s.x, 260); } } else s.det = Math.max(0, s.det - dt * 0.7);
+      } else if (s.state === 'idle' && s.type !== 'helm') s.face = dx > 0 ? 1 : -1;
+      if (!s.alert) { /* nessuna azione */ }
+      else if (s.type === 'helm') {
         if (Math.abs(dx) < 720) { s.face = dx > 0 ? 1 : -1; s.vx = s.face * 95 * def.diff; s.x += s.vx * dt; } else s.vx = 0;
       } else if (s.state === 'idle') {
         s.cool -= dt;
@@ -129,16 +158,27 @@
           F.vy = F.jumpHeld ? -900 : -640; F.on = false; F.combo++;
           if (s.type === 'helm' && s.hp > 1 && F.power <= 0) { s.hp = 1; s.helmOn = false; s.stun = 0.7; A.sfx('clink'); text(F, s.x, GROUND - 120, 'CLINK!', '#cfe3ff', 30); puff(F, s.x, GROUND - 90, 8, '#b9c6d8'); }
           else {
-            s.dead = true; s.deadT = 0; F.kills++; const pts = 100 * Math.min(F.combo, 5); G.score += pts;
-            text(F, s.x, GROUND - 110, 'PESTATA! +' + pts, '#ffe38a', 28); A.sfx('kill'); F.shake = 8; puff(F, s.x, GROUND - 50, 12, '#9aab5a');
+            const quiet = !s.alert; s.dead = true; s.deadT = 0; F.kills++; const pts = (quiet ? 200 : 100) * Math.min(F.combo, 5); G.score += pts;
+            if (!quiet) alarm(s.x, 280);
+            text(F, s.x, GROUND - 110, (quiet ? 'SILENZIOSA! +' : 'PESTATA! +') + pts, quiet ? '#9ae8ff' : '#ffe38a', 28); A.sfx('kill'); F.shake = 8; puff(F, s.x, GROUND - 50, 12, '#9aab5a');
           }
-        } else hurtMe(s.x);
+        } else { raise(s); hurtMe(s.x); }
       }
     }
     if (F.on) F.combo = 0;
 
+    // ---- torrette: il faro cerca la volpe, se la inquadra a lungo apre il fuoco
+    for (const T of F.turrets) {
+      if (T.dead) continue;
+      T.gx = T.x + Math.sin(F.t * 0.8 + T.ph) * 330 - 60; T.cool -= dt;
+      T.lit = Math.abs(F.x - T.gx) < 70 && F.y > GROUND - 70 && !hiddenFrom(T.x) && Math.abs(F.x - T.x) < 900;
+      T.lock = T.lit ? T.lock + dt : Math.max(0, T.lock - dt * 1.3);
+      if (T.lock >= 0.5 && T.burst <= 0 && T.cool <= 0) { T.burst = 3; T.bt = 0; T.cool = 2.2 / Math.sqrt(def.diff); if (!F.spotted) text(F, T.x, GROUND - 130, 'INQUADRATO!', '#ff6a5a', 32); F.spotted++; alarm(T.x, 600); }
+      if (T.burst > 0) { T.bt -= dt; if (T.bt <= 0) { T.bt = 0.16; T.burst--; const dx2 = F.x - T.x, dy2 = F.y - 22 - (GROUND - 92), d2 = Math.hypot(dx2, dy2) || 1; F.bullets.push({ x: T.x, y: GROUND - 92, vx: dx2 / d2 * 600, vy: dy2 / d2 * 600, life: 2.5 }); A.sfx('bang'); } }
+    }
+
     // ---- proiettili e granate
-    for (const b of F.bullets) { b.x += b.vx * dt; b.life -= dt; if (Math.abs(b.x - F.x) < 20 && F.y - 40 < b.y + 6 && F.y > b.y - 6) { b.life = 0; hurtMe(b.x - b.vx); } }
+    for (const b of F.bullets) { b.x += b.vx * dt; if (b.vy) b.y += b.vy * dt; b.life -= dt; if (b.y > GROUND) b.life = 0; if (Math.abs(b.x - F.x) < 20 && F.y - (F.crouch ? 26 : 40) < b.y + 6 && F.y > b.y - 6) { b.life = 0; hurtMe(b.x - b.vx); } }
     F.bullets = F.bullets.filter((b) => b.life > 0 && Math.abs(b.x - F.x) < 1500);
     for (const n of F.nades) {
       n.life -= dt;
@@ -171,7 +211,7 @@
 
     // ---- fine quadro
     if (F.x >= F.finish - 30) {
-      F.state = 'won'; F.endT = 1; G.score += 500 + F.kills * 100 + F.hp * 200; A.sfx('gem'); api.end(true, F);
+      F.state = 'won'; F.endT = 1; if (!F.spotted) { G.score += 400; F.ghost = true; } G.score += 500 + F.kills * 100 + F.hp * 200; A.sfx('gem'); api.end(true, F);
     }
     F.camX += (clamp(F.x - VW * 0.35, 0, F.finish - VW + 300) - F.camX) * Math.min(1, dt * 6);
   }
@@ -261,7 +301,7 @@
       c.beginPath(); c.arc(0, -88, 15, Math.PI, TAU); c.closePath(); fsx(c, steel ? '#9aa6b8' : '#566a2a', 3);
       c.beginPath(); c.moveTo(-17, -88); c.lineTo(18, -88); c.lineWidth = 4; c.strokeStyle = OL; c.stroke();
     }
-    if (s.state === 'aim') { c.scale(s.face, 1); c.fillStyle = '#ff5a4a'; c.font = '800 34px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = OL; c.strokeText('!', 0, -112); c.fillText('!', 0, -112); }
+    if (s.state === 'aim' && s.alert) { c.scale(s.face, 1); c.fillStyle = '#ff5a4a'; c.font = '800 34px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = OL; c.strokeText('!', 0, -112); c.fillText('!', 0, -112); }
     c.restore();
   }
 
@@ -270,7 +310,7 @@
     c.save(); c.translate(sx, F.y);
     if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
     if (F.power > 0) glow(c, 0, -26, 90 + Math.sin(t * 14) * 8, 'rgba(255,210,90,1)', 0.7);
-    c.scale(F.face * 1.25, 1.25);
+    c.scale(F.face * 1.25, 1.25 * (F.crouch ? 0.7 : 1));
     const lean = air ? clamp(F.vy / 1400, -0.5, 0.6) : run * 0.04; c.rotate(lean);
     // coda
     c.save(); c.translate(-14, -22); c.rotate(-0.5 + Math.sin(t * 6) * 0.12 + (air ? 0.4 : 0));
@@ -306,6 +346,7 @@
     ctx.save();
     if (F.shake > 0) ctx.translate(rnd(-1, 1) * F.shake * 0.5, rnd(-1, 1) * F.shake * 0.5);
     drawBG(ctx, F, VW, VH);
+    ctx.fillStyle = 'rgba(10,8,40,0.3)'; ctx.fillRect(0, 0, VW, VH);        // luce da notte: la furtività
     // bandiera di arrivo
     const fx = F.finish - cam;
     if (fx > -100 && fx < VW + 100) {
@@ -315,7 +356,7 @@
       glow(ctx, fx, GROUND - 120, 160, 'rgba(120,255,160,1)', 0.35);
     }
     for (const c of F.crates) {
-      const sx = c.x - cam; if (sx < -80 || sx > VW + 80) continue;
+      const sx = c.x - cam; if (c.turret || sx < -80 || sx > VW + 80) continue;
       for (let k = 0; k < c.h / 64; k++) {
         const y = GROUND - 64 * (k + 1);
         rr(ctx, sx - 32, y, 64, 64, 5); fsx(ctx, '#a8763c', 3.4);
@@ -334,7 +375,29 @@
       glow(ctx, sx, y, 70, 'rgba(255,93,125,1)', 0.55); ctx.save(); ctx.translate(sx, y); ctx.scale(1.15, 1.15);
       ctx.beginPath(); ctx.moveTo(0, 14); ctx.bezierCurveTo(-30, -4, -16, -28, 0, -12); ctx.bezierCurveTo(16, -28, 30, -4, 0, 14); fsx(ctx, '#ff4d6d', 3.4); ctx.restore();
     }
-    for (const s of F.soldiers) { const sx = s.x - cam; if (sx > -90 && sx < VW + 90) drawSoldier(ctx, s, sx, t); }
+    for (const T of F.turrets) {
+      const sx = T.x - cam; if (T.dead || sx < -400 || sx > VW + 400) continue;
+      const gx = T.gx - cam, hot = T.lock > 0.25, col = hot ? '255,70,60' : '255,240,160';
+      const bg2 = ctx.createLinearGradient(0, GROUND - 92, 0, GROUND); bg2.addColorStop(0, 'rgba(' + col + ',0.5)'); bg2.addColorStop(1, 'rgba(' + col + ',0.16)');
+      ctx.beginPath(); ctx.moveTo(sx, GROUND - 92); ctx.lineTo(gx - 70, GROUND); ctx.lineTo(gx + 70, GROUND); ctx.closePath(); ctx.fillStyle = bg2; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(gx, GROUND - 2, 70, 9, 0, 0, TAU); ctx.fillStyle = 'rgba(' + col + ',0.45)'; ctx.fill();
+      rr(ctx, sx - 30, GROUND - 64, 60, 64, 6); fsx(ctx, '#56657c', 3.4);
+      ctx.fillStyle = '#7a8aa4'; ctx.fillRect(sx - 26, GROUND - 60, 52, 6); ctx.fillStyle = '#ffd34f'; for (let k = 0; k < 3; k++) ctx.fillRect(sx - 22 + k * 16, GROUND - 14, 10, 6);
+      const ang = Math.atan2(GROUND - (GROUND - 92), gx - sx);
+      ctx.save(); ctx.translate(sx, GROUND - 82); ctx.rotate(ang);
+      ctx.beginPath(); ctx.rect(0, -6, 46, 12); fsx(ctx, '#3a4558', 3); ctx.restore();
+      ctx.beginPath(); ctx.arc(sx, GROUND - 82, 17, Math.PI, TAU); ctx.closePath(); fsx(ctx, '#8a95a8', 3.4);
+      ctx.beginPath(); ctx.arc(sx, GROUND - 82, 6, 0, TAU); ctx.fillStyle = hot ? '#ff3a30' : '#ffe38a'; ctx.fill(); glow(ctx, sx, GROUND - 82, 40, 'rgba(' + col + ',1)', 0.6);
+    }
+    for (const s of F.soldiers) {
+      const sx = s.x - cam; if (sx < -90 || sx > VW + 90) continue;
+      if (!s.dead && !s.alert) {                           // cono di vista
+        const r = 430 * s.face, g3 = ctx.createLinearGradient(sx, 0, sx + r, 0); g3.addColorStop(0, 'rgba(255,240,150,' + (0.22 + s.det * 0.3) + ')'); g3.addColorStop(1, 'rgba(255,240,150,0)');
+        ctx.beginPath(); ctx.moveTo(sx + s.face * 10, GROUND - 86); ctx.lineTo(sx + r, GROUND - 6); ctx.lineTo(sx + r, GROUND + 6); ctx.lineTo(sx + s.face * 10, GROUND - 80); ctx.closePath(); ctx.fillStyle = g3; ctx.fill();
+        if (s.det > 0.05) { ctx.font = '900 30px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = OL; ctx.strokeText('?', sx, GROUND - 118); ctx.fillStyle = s.det > 0.45 ? '#ffb347' : '#fff3a8'; ctx.fillText('?', sx, GROUND - 118); }
+      }
+      drawSoldier(ctx, s, sx, t);
+    }
     for (const b of F.bullets) { const sx = b.x - cam; glow(ctx, sx, b.y, 34, 'rgba(255,211,79,1)', 0.7); ctx.beginPath(); ctx.moveTo(sx - Math.sign(b.vx) * 30, b.y); ctx.lineTo(sx, b.y); ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#fff3b0'; ctx.stroke(); }
     for (const n of F.nades) {
       const sx = n.x - cam; ctx.beginPath(); ctx.arc(sx, n.y, 10, 0, TAU); fsx(ctx, '#4a5a2a', 3);
@@ -358,12 +421,12 @@
     $('score').textContent = G.score;
     $('progress').classList.remove('hidden');
     $('progress').firstElementChild.style.width = Math.min(100, (F.x / F.finish) * 100) + '%';
-    $('plabel').textContent = 'Verso la bandiera · soldati pestati ' + F.kills;
-    $('goalnote').textContent = F.power > 0 ? 'SUPER VOLPE! ' + Math.ceil(F.power) : '';
-    $('hint').textContent = F.t < 9 ? 'Frecce o A/D: corri · SPAZIO o su: salta · salta sulla testa dei soldati!' : F.t < 16 ? 'Salta sopra i proiettili gialli e lontano dalle granate' : '';
+    $('plabel').textContent = 'Verso la bandiera · ' + (F.spotted ? 'scoperto ' + F.spotted + ' volte' : 'mai scoperto: bonus FANTASMA');
+    $('goalnote').textContent = F.power > 0 ? 'SUPER VOLPE! ' + Math.ceil(F.power) : F.crouch ? 'FURTIVO' : '';
+    $('hint').textContent = F.t < 10 ? 'Frecce: muoviti · ↓ (S): striscia e resta nell\'ombra · SPAZIO: salta · pesta i soldati alle spalle' : F.t < 20 ? 'Evita i coni di vista e il faro delle torrette · nasconditi dietro le casse · strisciando passi sotto i colpi' : '';
     $('combo').style.display = 'none'; $('energy').style.display = 'none'; $('xp').style.display = 'none';
     $('bossbar').classList.add('hidden');
   }
 
-  DS.Fox = { init, update, draw, hud };
+  DS.Fox = { init, update, draw, hud, drawFox };
 })();
