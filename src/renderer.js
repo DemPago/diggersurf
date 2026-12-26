@@ -455,7 +455,20 @@
     c.drawImage(img, (fa % 4) * cw, Math.floor(fa / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh);
     if (fb != null && mix > 0) { c.globalAlpha = mix; c.drawImage(img, (fb % 4) * cw, Math.floor(fb / 4) * ch, cw, ch, -dw / 2, -dh / 2, dw, dh); c.globalAlpha = 1; }
     c.restore();
-    if (!A || lvl < 2) return true;
+    if (!A) return true;
+    if (!DS.GEAR_SPRITES) {                              // elmo e armatura disegnati sopra lo sprite: disattivati (non stavano bene con tutte le pose). L'armatura attiva si vede come alone azzurro.
+      if (lvl >= 3 && (P.shield || 0) > 0) {
+        const bxx = A.bx * (1 - mix) + (B ? B.bx : A.bx) * mix, byy = A.by * (1 - mix) + (B ? B.by : A.by) * mix, pulse = 0.5 + 0.5 * Math.sin(t * 4), sh = P.shield;
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const r = 62 + sh * 3, g = c.createRadialGradient(bxx, byy, r * 0.35, bxx, byy, r);
+        g.addColorStop(0, 'rgba(120,200,255,0)'); g.addColorStop(0.8, 'rgba(120,200,255,' + (0.1 + 0.05 * sh + 0.05 * pulse) + ')'); g.addColorStop(1, 'rgba(160,225,255,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(bxx, byy, r, 0, TAU); c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = 'rgba(190,235,255,' + (0.2 + 0.1 * sh + 0.1 * pulse) + ')'; c.setLineDash(sh >= 3 ? [] : sh === 2 ? [18, 6] : [8, 10]); c.beginPath(); c.arc(bxx, byy, r * 0.92, 0, TAU); c.stroke();
+        c.restore();
+      }
+      return true;
+    }
+    if (lvl < 2) return true;
     const a2 = (k) => A[k] * (1 - mix) + (B ? B[k] : A[k]) * mix;
     const hx = a2('hx'), hy = a2('hy') + bob, hs = a2('hs'), bx = a2('bx'), by = a2('by') + bob;
     const hImg = DS.Assets.get('helmet'), aImg = DS.Assets.get('armor');
