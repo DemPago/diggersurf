@@ -382,7 +382,37 @@
     c.restore();
   }
 
+  // volpe con gli sprite disegnati (foglio 4x3): 0 base, 1 corsa, 2 strisciare, 3 stordita, 4 salto/scatto, 5 attacco, 6 colpita, 7 ko, 8 energia, 9 furiosa
+  const FOXRUN = [4, 1, 4, 0];
+  function drawFoxSprite(c, F, sx) {
+    const img = DS.Assets.get('gelo_fox'), bbs = DS.SPR && DS.SPR.fox;
+    if (!img || !bbs) return false;
+    const cw = img.width / 4, ch = img.height / 3, t = F.t, spd = Math.abs(F.vx), air = F.on === false;
+    let fa, fb = null, mix = 0;
+    if (F.crouch) fa = 2;
+    else if (F.state === 'lost') fa = 7;
+    else if (F.state === 'won') fa = 8;
+    else if (F.inv > 1.2) fa = 6;
+    else if (F.atk) fa = 5;
+    else if (F.power > 0) fa = 8;
+    else if (air) fa = 4;
+    else if (spd > 20) { const ph = t * (7 + spd / 60), i = Math.floor(ph); fa = FOXRUN[i % 4]; fb = FOXRUN[(i + 1) % 4]; if (fa === fb) fb = null; else { const f = ph - i; mix = f * f * (3 - 2 * f); } }
+    else fa = 0;
+    const K = 0.5, run = spd > 20 && !air, bob = run ? Math.abs(Math.sin(t * 15)) * 2.5 : Math.sin(t * 3) * 0.8;
+    c.save(); c.translate(sx, F.y);
+    if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 34, 5, 0, 0, TAU); c.fill();
+    c.scale(F.face, 1); c.rotate(air ? clamp(F.vy / 2200, -0.3, 0.35) : 0);
+    const put = (fr, al) => {
+      const b = bbs[fr], cx = (b[0] + b[2]) / 2 - cw / 2, fy = b[3] - ch / 2;
+      c.globalAlpha *= al; c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - bob, cw * K, ch * K); c.globalAlpha /= al;
+    };
+    put(fa, 1); if (fb != null && mix > 0) put(fb, mix);
+    c.restore();
+    return true;
+  }
   function drawFox(c, F, sx) {
+    if (drawFoxSprite(c, F, sx)) return;
     if (F.crouch) return drawCrawl(c, F, sx);
     const t = F.t, running = Math.abs(F.vx) > 20 && F.on, air = !F.on, ph = t * 17, bob = running ? Math.abs(Math.sin(ph)) * 2.6 : Math.sin(t * 3) * 0.6;
     const lg = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; };

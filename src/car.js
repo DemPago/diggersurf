@@ -273,22 +273,13 @@
     drawBG(ctx, F, VW, VH);
     drawCar(ctx, F, cx);
     // ---- volpe e mosse
-    const fx = { t: F.t, vx: F.vx, vy: F.vy, on: F.on, face: F.face, inv: 0, power: F.meter >= 100 ? 1 : 0, y: F.y };
+    const fx = { t: F.t, vx: F.vx, vy: F.vy, on: F.on, face: F.face, inv: 0, atk: F.atk > 0, power: F.meter >= 100 ? 1 : 0, y: F.y };
     const lunge = F.atk > 0 ? Math.sin((1 - F.atk / F.atkT) * Math.PI) : 0;
     ctx.save(); ctx.translate(lunge * (F.atkType === 2 ? 70 : 34) * F.face, 0);
     DS.Fox.drawFox(ctx, fx, F.x);
     if (F.atk > 0) {
       ctx.save(); ctx.translate(F.x, F.y); ctx.scale(1.3 * F.face, 1.3); ctx.lineCap = 'round';
       const sp = F.atkType === 2;
-      if (F.atkType === 1 || sp) {                                      // pugno
-        const ex = 10 + lunge * (sp ? 64 : 50), ey = -34 - lunge * 4;
-        ctx.beginPath(); ctx.moveTo(6, -30); ctx.lineTo(ex, ey); ctx.lineWidth = 13; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 8; ctx.strokeStyle = '#f58a22'; ctx.stroke();
-        ctx.beginPath(); ctx.arc(ex + 4, ey, sp ? 14 : 9.5, 0, TAU); fsx(ctx, sp ? '#ffd34f' : '#2a1c26', 3); ctx.beginPath(); ctx.arc(ex + 4, ey, sp ? 14 : 9.5, -0.6, 0.6); ctx.lineWidth = 3.4; ctx.strokeStyle = '#fff'; ctx.stroke();
-      } else {                                                          // calcio alto
-        const ex = 8 + lunge * 58, ey = -22 - lunge * 28;
-        ctx.beginPath(); ctx.moveTo(2, -16); ctx.lineTo(ex, ey); ctx.lineWidth = 14; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 9; ctx.strokeStyle = '#e07420'; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(ex - 14, ey + 8); ctx.lineTo(ex, ey); ctx.lineWidth = 9; ctx.strokeStyle = '#2a1c26'; ctx.stroke(); ctx.beginPath(); ctx.ellipse(ex + 4, ey, 8, 5.5, -0.4, 0, TAU); fsx(ctx, '#2a1c26', 2.6);
-      }
       ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * lunge) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(26, -26, 40 + lunge * 20, -0.9, 0.5); ctx.stroke();
       if (sp) { ctx.strokeStyle = 'rgba(255,200,80,' + (0.8 * lunge) + ')'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(26, -26, 56 + lunge * 24, -1.1, 0.7); ctx.stroke(); }
       ctx.restore();
