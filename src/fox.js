@@ -298,7 +298,7 @@
     let fr, bob = 0;
     if (s.dead) fr = 10;
     else if (s.type === 'nade') fr = s.state === 'aim' ? 6 : !s.alert && s.det > 0.45 ? 7 : 0;
-    else if (s.state === 'aim') fr = s.onPlat ? 5 : (Math.floor(t * 7 + s.x) % 7 === 0 ? 3 : 2);
+    else if (s.state === 'aim') fr = s.onPlat ? 5 : 2;
     else if (s.alert) fr = 0;
     else if (s.det > 0.45) fr = 7;
     else if (Math.abs(s.vx) > 1) { fr = 1; bob = Math.abs(Math.sin(s.anim * 11)) * 2.5; }
@@ -306,7 +306,10 @@
     c.save(); c.translate(sx, s.gy);
     if (s.dead) { c.globalAlpha = clamp(1 - s.deadT / 1.2, 0, 1); if (c.globalAlpha <= 0) { c.restore(); return true; } }
     else { c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 26, 4.5, 0, 0, TAU); c.fill(); }
-    c.scale(s.face, 1); sheetDraw(c, img, bbs, fr, s.type === 'helm' ? 0.43 : 0.41, bob);
+    const pb = DS.poseBlend(s, 's', fr, t, 0.1);
+    c.scale(s.face, 1); if (bob) c.rotate(Math.sin(s.anim * 11) * 0.03);
+    sheetDraw(c, img, bbs, pb.a, s.type === 'helm' ? 0.43 : 0.41, bob);
+    if (pb.a !== pb.b) { c.globalAlpha *= pb.m; sheetDraw(c, img, bbs, pb.b, s.type === 'helm' ? 0.43 : 0.41, bob); }
     if (s.type === 'helm' && !s.dead) { c.fillStyle = 'rgba(160,175,200,0.9)'; }
     if (s.state === 'aim' && s.alert && !s.dead) { c.scale(s.face, 1); c.fillStyle = '#ff5a4a'; c.font = '800 34px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = OL; c.strokeText('!', 0, -122); c.fillText('!', 0, -122); }
     c.restore();
@@ -422,13 +425,15 @@
     else if (F.atk) fa = 5;
     else if (F.power > 0) fa = 8;
     else if (air) fa = 4;
-    else if (spd > 20) { const ph = t * (7 + spd / 60), i = Math.floor(ph); fa = FOXRUN[i % 4]; fb = FOXRUN[(i + 1) % 4]; if (fa === fb) fb = null; else { const f = ph - i; mix = f * f * (3 - 2 * f); } }
+    else if (spd > 20) fa = 4;
     else fa = 0;
-    const K = 0.5, run = spd > 20 && !air, bob = run ? Math.abs(Math.sin(t * 15)) * 2.5 : Math.sin(t * 3) * 0.8;
+    const K = 0.5, run = spd > 20 && !air, ph = t * (9 + spd / 45), bob = run ? Math.abs(Math.sin(ph)) * 5 : Math.sin(t * 3) * 0.8;
+    const pb = DS.poseBlend(F, 'f', fa, t, 0.09); fa = pb.a; fb = pb.b === pb.a ? null : pb.b; mix = pb.m;
     c.save(); c.translate(sx, F.y);
     if (F.inv > 0 && Math.floor(F.inv * 14) % 2) c.globalAlpha = 0.45;
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(0, 1, 34, 5, 0, 0, TAU); c.fill();
-    c.scale(F.face, 1); c.rotate(air ? clamp(F.vy / 2200, -0.3, 0.35) : 0);
+    c.scale(F.face, 1); c.rotate(air ? clamp(F.vy / 2200, -0.3, 0.35) : run ? Math.sin(ph) * 0.045 - 0.02 : 0);
+    if (run) c.scale(1 + Math.sin(ph * 2) * 0.025, 1 - Math.sin(ph * 2) * 0.025);
     const put = (fr, al) => {
       const b = bbs[fr], cx = (b[0] + b[2]) / 2 - cw / 2, fy = b[3] - ch / 2;
       c.globalAlpha *= al; c.drawImage(img, (fr % 4) * cw, Math.floor(fr / 4) * ch, cw, ch, (-cw / 2 - cx) * K, (-ch / 2 - fy) * K - bob, cw * K, ch * K); c.globalAlpha /= al;
