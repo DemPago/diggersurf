@@ -242,6 +242,19 @@
     banner('Gemma Magica!', 'Raccoglila per completare il mondo');
     A.sfx('level');
   }
+  // Ogni boss ha il suo repertorio, diverso per fase (1: >66% vita, 2: >33%, 3: sotto).
+  // Mosse comuni: shoot, fan, rain, summon, lunge. Mosse proprie: shards (ghiaccio), wall (muro di sabbia), broadside (bordata),
+  // dlunge (doppia carica), geyser (getti dal fondo), carpet (bombardamento), laser (raffica rosa).
+  const BOSS_MOVES = {
+    icebreaker: [['shoot', 'summon', 'lunge', 'shoot'], ['shards', 'summon', 'lunge', 'shards'], ['shards', 'lunge', 'summon', 'rain', 'shards']],
+    sandskiff: [['wall', 'shoot', 'summon'], ['wall', 'lunge', 'summon', 'wall'], ['wall', 'summon', 'wall', 'lunge', 'rain']],
+    galleon: [['broadside', 'summon', 'shoot'], ['broadside', 'rain', 'summon'], ['broadside', 'rain', 'summon', 'broadside', 'lunge']],
+    logger: [['lunge', 'summon', 'shoot'], ['dlunge', 'summon', 'lunge'], ['dlunge', 'summon', 'dlunge', 'rain']],
+    driller: [['geyser', 'summon', 'shoot'], ['geyser', 'lunge', 'summon'], ['geyser', 'geyser', 'summon', 'lunge']],
+    airship: [['carpet', 'shoot', 'summon'], ['carpet', 'fan', 'summon'], ['carpet', 'summon', 'carpet', 'rain']],
+    mothership: [['laser', 'summon', 'shoot'], ['laser', 'summon', 'fan'], ['laser', 'summon', 'laser', 'rain', 'lunge']],
+  };
+  const MOVE_TXT = { shards: 'SCHEGGE DI GHIACCIO!', wall: 'MURO DI SABBIA!', broadside: 'BORDATA!', dlunge: 'DOPPIA CARICA!', geyser: 'GETTI DAL FONDO!', carpet: 'BOMBARDAMENTO!', laser: 'RAGGI LASER!', rain: 'PIOGGIA!', lunge: 'CARICA!' };
   const phase = (e) => { const f = e.hp / e.maxHp; return f > 0.66 ? 1 : f > 0.33 ? 2 : 3; };
 
   function arc(e, tx, ty, T, col, r, kind, g) {
@@ -251,11 +264,35 @@
   }
   function bullet(e) {
     const a = Math.atan2(e.ty - e.y, e.tx - e.x) + rnd(-0.05, 0.05), sp = 980;
-    G.projs.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y - e.size * 0.3 + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 8, life: 2, col: '#ffd34f', g: 0, kind: 'bullet' });
+    G.projs.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y - e.size * 0.3 + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 8, life: 2, col: e.bcol || '#ffd34f', core: e.bcore, g: 0, kind: 'bullet' });
     A.sfx('bang');
   }
   function fireAt(e, mode) {
     const P = G.P, d = Math.hypot(e.tx - e.x, e.ty - e.y), wp = e.boss || e.kind === 'barge' ? 'cannon' : G.world.weapon;   // la barca col cannone spara sempre palle di cannone
+    if (e.boss && MOVE_TXT[mode]) text(e.x, e.y - e.size * 2.2, MOVE_TXT[mode], '#ffb08a', 30);
+    if (mode === 'wall') {                                  // muro di proiettili orizzontale con un varco: passa nel buco
+      const gap = (Math.random() * 6) | 0, dir = P.x > e.x ? 1 : -1;
+      for (let i = 0; i < 6; i++) { if (i === gap) continue; G.projs.push({ x: e.x + dir * 60, y: clamp(P.y + (i - 2.5) * 130, 140, FLOOR - 70), vx: dir * 470, vy: 0, r: 22, life: 4.5, col: G.world.proj, g: 0, kind: 'ball' }); }
+      A.sfx('boom'); G.shake = Math.max(G.shake, 6); return;
+    }
+    if (mode === 'broadside') {                              // bordata: sei palle che arrivano una dopo l'altra
+      for (let i = 0; i < 6; i++) arc(e, P.x + (i - 2.5) * 170, P.y, 0.9 + i * 0.13, '#2b2438', 19, 'ball');
+      A.sfx('boom'); G.shake = Math.max(G.shake, 8); return;
+    }
+    if (mode === 'shards') {                                 // ventaglio largo di schegge di ghiaccio
+      for (let i = 0; i < 7; i++) arc(e, P.x + (i - 3) * 120, P.y, clamp(d / 950, 0.45, 0.8), '#bfe8ff', 11, 'arrow', 520);
+      A.sfx('shoot'); return;
+    }
+    if (mode === 'geyser') {                                 // getti che salgono dal fondo sotto di te
+      for (let i = 0; i < 5; i++) G.projs.push({ x: P.x + (i - 2) * 150 + rnd(-30, 30), y: FLOOR - 30, vx: 0, vy: -1150 - rnd(0, 250), r: 22, life: 4, col: G.world.proj, g: 1400, kind: 'ball' });
+      A.sfx('boom'); G.shake = Math.max(G.shake, 8); return;
+    }
+    if (mode === 'carpet') {                                 // bombardamento a tappeto da sinistra a destra
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      for (let i = 0; i < 11; i++) G.projs.push({ x: P.x + dir * (i - 5) * 115, y: -620 - i * 95, vx: 0, vy: 280, r: 18, life: 7, col: G.world.proj, g: GRAV_ARC, kind: 'ball' });
+      A.sfx('boom'); return;
+    }
+    if (mode === 'laser') { e.burst = 10; e.burstT = 0; e.bcol = '#ff5ad8'; e.bcore = '#ffe0f8'; return; }
     if (mode === 'rain') { for (let i = 0; i < 8; i++) G.projs.push({ x: P.x + (i - 3.5) * 120 + rnd(-30, 30), y: -620 - rnd(0, 160), vx: 0, vy: 260, r: 17, life: 6, col: G.world.proj, g: GRAV_ARC, kind: 'ball' }); A.sfx('boom'); return; }
     if (!e.boss && G.lvl >= 5 && Math.random() < 0.4) {       // livello 5: tirano fuori le bombe
       arc(e, e.tx, e.ty, clamp(d / 520, 0.9, 1.4), '#b05cff', 16, 'bomb'); A.sfx('warn'); return;
@@ -363,7 +400,7 @@
         if (e.cool <= 0 && Math.abs(dx) < sight && e.cd <= 0 && P.y < 1100) {
           e.state = 'wind'; e.windBase = e.windBase || e.windDur; e.wt = e.boss ? [1.1, 0.95, 0.8][phase(e) - 1] : e.windBase / Math.sqrt(diff()); e.windDur = e.wt;
           A.sfx(e.boss ? 'bosswarn' : 'warn');
-          if (e.boss) { const p = phase(e); e.mode = p === 1 ? ['shoot', 'summon', 'lunge', 'summon'][e.next++ % 4] : p === 2 ? ['fan', 'summon', 'lunge', 'rain'][e.next++ % 4] : ['summon', 'rain', 'summon', 'fan', 'lunge'][e.next++ % 5]; }
+          if (e.boss) { const p = phase(e), seq = (BOSS_MOVES[e.kind] || [['shoot', 'summon', 'lunge', 'summon'], ['fan', 'summon', 'lunge', 'rain'], ['summon', 'rain', 'summon', 'fan', 'lunge']])[p - 1]; e.mode = seq[e.next++ % seq.length]; e.dl = 0; }
           else e.mode = e.atk;
         }
         break;
@@ -372,7 +409,7 @@
         e.wt -= dt; e.vx = 0; e.face = dx > 0 ? 1 : -1;
         if (e.wt > e.windDur * 0.35) { e.tx = P.x + P.vx * 0.5; e.ty = P.y + P.vy * 0.4; e.aim = Math.atan2(e.ty - e.y, e.tx - e.x); }
         if (e.wt <= 0) {
-          if (e.mode === 'lunge') { e.vx = (dx > 0 ? 1 : -1) * (e.boss ? 780 + 80 * phase(e) : 700); e.state = 'attack'; e.at = e.boss ? 0.75 : 0.6; }
+          if (e.mode === 'lunge' || e.mode === 'dlunge') { if (MOVE_TXT[e.mode]) text(e.x, e.y - e.size * 2.2, MOVE_TXT[e.mode], '#ffb08a', 30); e.vx = (dx > 0 ? 1 : -1) * (e.boss ? 780 + 80 * phase(e) : 700); e.state = 'attack'; e.at = e.boss ? 0.75 : 0.6; }
           else if (e.mode === 'summon') { summon(e); e.state = 'recover'; e.rt = 0.9; }
           else { fireAt(e, e.mode); e.state = 'recover'; e.rt = e.boss ? 0.7 : 0.9; }
         }
@@ -380,7 +417,7 @@
       }
       case 'attack': {
         e.at -= dt; e.x += e.vx * dt; part('splash', e.x - Math.sign(e.vx) * e.r, DS.surfY(e.x, G.t), rnd(-30, 30), -rnd(40, 120), 0.4, rnd(2, 4), { grav: 700, col: G.world.foam });
-        if (e.at <= 0) { e.state = 'recover'; e.rt = e.boss ? 0.8 : 0.8; }
+        if (e.at <= 0) { if (e.mode === 'dlunge' && !e.dl) { e.dl = 1; e.vx = (P.x > e.x ? 1 : -1) * (780 + 80 * phase(e)); e.at = 0.6; A.sfx('bosswarn'); } else { e.state = 'recover'; e.rt = 0.8; } }
         break;
       }
       case 'recover': {

@@ -1510,9 +1510,9 @@
     for (const p of G.projs) {
       const [sx, sy] = sxy(G, V, p.x, p.y);
       if (p.kind === 'bullet') {                    // colpo di fucile: traccia luminosa
-        const a = Math.atan2(p.vy, p.vx); glow(ctx, sx, sy, 36, '#ffd34f', 0.7);
+        const a = Math.atan2(p.vy, p.vx); glow(ctx, sx, sy, 36, p.col || '#ffd34f', 0.7);
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(6, 0); ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#fff3b0'; ctx.stroke(); ctx.restore(); continue;
+        ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(6, 0); ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = p.core || '#fff3b0'; ctx.stroke(); ctx.restore(); continue;
       }
       if (p.kind === 'bomb') {                      // bomba viola: fa devolvere
         const k = 1 + Math.sin(G.t * 16) * 0.12;

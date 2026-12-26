@@ -139,7 +139,7 @@
       BGBLUR = img; try { const cv = document.createElement('canvas'); cv.width = 1600; cv.height = Math.round(1600 * img.height / img.width); const x = cv.getContext('2d'); x.filter = 'blur(3px)'; x.drawImage(img, -8, -8, cv.width + 16, cv.height + 16); if (x.filter === 'blur(3px)') BGBLUR = cv; } catch (e) {}
     }
     img = BGBLUR;
-    const t = F.t, ih = Math.max(780, VW * img.height / img.width), iw = ih * img.width / img.height, oy = GROUND - 0.793 * ih, ox = -(iw - VW) / 2 + Math.sin(t * 0.2) * 10;
+    const t = F.t, ih = Math.max(1100, VW * img.height / img.width), iw = ih * img.width / img.height, oy = VH - ih,   /* immagine ancorata in basso: l'auto e la volpe stanno sulle tavole del molo, non sull'acqua */ ox = -(iw - VW) / 2 + Math.sin(t * 0.2) * 10;
     c.drawImage(img, ox, oy, iw, ih);
     if (oy + ih < VH) { c.drawImage(img, 0, img.height - 4, img.width, 4, ox, oy + ih - 1, iw, VH - oy - ih + 2); }
     for (let i = 0; i < 4; i++) {                                         // gabbiani
